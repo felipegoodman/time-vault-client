@@ -1,0 +1,22 @@
+{
+  "title": "Projects",
+  "newProject": "New project",
+  "empty": "No projects yet. Create one to assign members.",
+  "name": "Name",
+  "description": "Description",
+  "members": "Members",
+  "actions": "Actions",
+  "selectProject": "Select a project to manage members.",
+  "edit": "Edit",
+  "save": "Save",
+  "cancel": "Cancel",
+  "create": "Create",
+  "addMember": "Add member",
+  "selectUser": "Select a user",
+  "allUsersAdded": "Every user is already a member.",
+  "usersFirstPage": "Showing the first 100 users.",
+  "remove": "Remove",
+  "confirmRemove": "Remove this member from the project?",
+  "noDescription": "—",
+  "unexpectedError": "Something went wrong. Try again."
+}
