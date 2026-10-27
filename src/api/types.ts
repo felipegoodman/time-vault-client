@@ -1,0 +1,46 @@
+export interface User {
+  id: number
+  email: string
+  first_name: string
+  last_name: string
+  is_admin: boolean
+}
+
+export interface Project {
+  id: number
+  name: string
+  description: string | null
+}
+
+export interface TimeEntry {
+  id: number
+  start_time: string
+  end_time: string | null
+  user_id: number
+  project_id: number
+  duration_seconds: number | null
+  description: string | null
+}
+
+export interface HistoryResponse {
+  items: TimeEntry[]
+  limit: number
+  offset: number
+}
+
+export interface AnalyticsRow {
+  day: string
+  project_id: number
+  user_id: number
+  total_seconds: number
+}
+
+export interface TokenResponse {
+  access_token: string
+  token_type: string
+}
+
+export interface StartResponse {
+  id: number
+  start_time: string
+}
