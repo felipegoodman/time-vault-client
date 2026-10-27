@@ -6,6 +6,7 @@ import { clearToken } from "@/api/http"
 import { LanguageToggle } from "@/components/language-toggle"
 import { ThemeToggle } from "@/components/theme-toggle"
 import { Button } from "@/components/ui/button"
+import { closeRealtime, useRealtime } from "@/hooks/use-realtime"
 import { useSession } from "@/hooks/use-session"
 import { cn } from "@/lib/utils"
 
@@ -14,6 +15,7 @@ export function AppLayout() {
   const session = useSession()
   const queryClient = useQueryClient()
   const navigate = useNavigate()
+  useRealtime()
 
   if (session.status !== "authenticated") {
     return null
@@ -23,6 +25,7 @@ export function AppLayout() {
   const displayName = `${user.first_name} ${user.last_name}`
 
   function logout() {
+    closeRealtime()
     clearToken()
     queryClient.clear()
     void navigate("/login")
