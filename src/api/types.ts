@@ -22,6 +22,10 @@ export interface TimeEntry {
   description: string | null
 }
 
+export interface PendingTimeEntry extends TimeEntry {
+  pending: true
+}
+
 export interface HistoryResponse {
   items: TimeEntry[]
   limit: number
