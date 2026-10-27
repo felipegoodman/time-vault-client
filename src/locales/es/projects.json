@@ -1,0 +1,22 @@
+{
+  "title": "Proyectos",
+  "newProject": "Nuevo proyecto",
+  "empty": "Aún no hay proyectos. Crea uno para asignar miembros.",
+  "name": "Nombre",
+  "description": "Descripción",
+  "members": "Miembros",
+  "actions": "Acciones",
+  "selectProject": "Selecciona un proyecto para gestionar miembros.",
+  "edit": "Editar",
+  "save": "Guardar",
+  "cancel": "Cancelar",
+  "create": "Crear",
+  "addMember": "Añadir miembro",
+  "selectUser": "Selecciona un usuario",
+  "allUsersAdded": "Todos los usuarios ya son miembros.",
+  "usersFirstPage": "Se muestran los primeros 100 usuarios.",
+  "remove": "Quitar",
+  "confirmRemove": "¿Quitar a este miembro del proyecto?",
+  "noDescription": "—",
+  "unexpectedError": "Algo salió mal. Inténtalo de nuevo."
+}
