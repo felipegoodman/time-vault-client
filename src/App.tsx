@@ -6,7 +6,7 @@ import {
   RequireAnonymous,
   RequireAuth,
 } from "@/components/require-auth"
-import { AdminPlaceholder } from "@/pages/admin-placeholder"
+import { AdminAnalyticsPage } from "@/pages/admin-analytics-page"
 import { AdminProjectsPage } from "@/pages/admin-projects-page"
 import { CatchAll } from "@/pages/catch-all"
 import { LoginPage } from "@/pages/login-page"
@@ -30,7 +30,7 @@ export default function App() {
             />
             <Route
               path="/admin/analytics"
-              element={<AdminPlaceholder phase="05" />}
+              element={<AdminAnalyticsPage />}
             />
           </Route>
         </Route>
