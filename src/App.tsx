@@ -1,20 +1,40 @@
-import { useTranslation } from "react-i18next"
+import { Route, Routes } from "react-router"
 
-import { LanguageToggle } from "@/components/language-toggle"
-import { ThemeToggle } from "@/components/theme-toggle"
+import { AppLayout } from "@/components/app-layout"
+import {
+  RequireAdmin,
+  RequireAnonymous,
+  RequireAuth,
+} from "@/components/require-auth"
+import { AdminPlaceholder } from "@/pages/admin-placeholder"
+import { CatchAll } from "@/pages/catch-all"
+import { HomePlaceholder } from "@/pages/home-placeholder"
+import { LoginPage } from "@/pages/login-page"
+import { RegisterPage } from "@/pages/register-page"
 
 export default function App() {
-  const { t } = useTranslation("common")
-
   return (
-    <div className="flex min-h-svh flex-col bg-background text-foreground">
-      <header className="flex items-center justify-between gap-3 border-b px-4 py-3">
-        <h1 className="text-lg font-medium">{t("appName")}</h1>
-        <div className="flex items-center gap-2">
-          <LanguageToggle />
-          <ThemeToggle />
-        </div>
-      </header>
-    </div>
+    <Routes>
+      <Route element={<RequireAnonymous />}>
+        <Route path="/login" element={<LoginPage />} />
+        <Route path="/register" element={<RegisterPage />} />
+      </Route>
+      <Route element={<RequireAuth />}>
+        <Route element={<AppLayout />}>
+          <Route path="/" element={<HomePlaceholder />} />
+          <Route element={<RequireAdmin />}>
+            <Route
+              path="/admin/projects"
+              element={<AdminPlaceholder phase="04" />}
+            />
+            <Route
+              path="/admin/analytics"
+              element={<AdminPlaceholder phase="05" />}
+            />
+          </Route>
+        </Route>
+      </Route>
+      <Route path="*" element={<CatchAll />} />
+    </Routes>
   )
 }

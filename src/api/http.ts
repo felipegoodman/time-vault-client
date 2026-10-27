@@ -1,5 +1,20 @@
 export const TOKEN_KEY = "tt_access_token"
 
+const tokenListeners = new Set<() => void>()
+
+export function subscribeToken(listener: () => void): () => void {
+  tokenListeners.add(listener)
+  return () => {
+    tokenListeners.delete(listener)
+  }
+}
+
+function notifyTokenListeners(): void {
+  for (const listener of tokenListeners) {
+    listener()
+  }
+}
+
 export function apiGapsEnabled(): boolean {
   return import.meta.env.VITE_USE_API_GAPS === "true"
 }
@@ -10,10 +25,12 @@ export function getToken(): string | null {
 
 export function setToken(token: string): void {
   localStorage.setItem(TOKEN_KEY, token)
+  notifyTokenListeners()
 }
 
 export function clearToken(): void {
   localStorage.removeItem(TOKEN_KEY)
+  notifyTokenListeners()
 }
 
 export class ApiError extends Error {

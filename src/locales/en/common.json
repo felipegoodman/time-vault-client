@@ -6,5 +6,11 @@
   "themeDark": "Dark",
   "themeSystem": "System",
   "english": "English",
-  "spanish": "Spanish"
+  "spanish": "Spanish",
+  "loading": "Loading",
+  "logout": "Log out",
+  "navProjects": "Projects",
+  "navAnalytics": "Analytics",
+  "homePlaceholder": "Signed in as {{name}}. Time entry arrives in phase 03.",
+  "adminPlaceholder": "This admin screen will be built in phase {{phase}}."
 }
