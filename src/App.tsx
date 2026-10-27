@@ -8,9 +8,9 @@ import {
 } from "@/components/require-auth"
 import { AdminPlaceholder } from "@/pages/admin-placeholder"
 import { CatchAll } from "@/pages/catch-all"
-import { HomePlaceholder } from "@/pages/home-placeholder"
 import { LoginPage } from "@/pages/login-page"
 import { RegisterPage } from "@/pages/register-page"
+import { TimeEntryPage } from "@/pages/time-entry-page"
 
 export default function App() {
   return (
@@ -21,7 +21,7 @@ export default function App() {
       </Route>
       <Route element={<RequireAuth />}>
         <Route element={<AppLayout />}>
-          <Route path="/" element={<HomePlaceholder />} />
+          <Route path="/" element={<TimeEntryPage />} />
           <Route element={<RequireAdmin />}>
             <Route
               path="/admin/projects"
