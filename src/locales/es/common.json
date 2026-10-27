@@ -6,5 +6,11 @@
   "themeDark": "Oscuro",
   "themeSystem": "Sistema",
   "english": "Inglés",
-  "spanish": "Español"
+  "spanish": "Español",
+  "loading": "Cargando",
+  "logout": "Cerrar sesión",
+  "navProjects": "Proyectos",
+  "navAnalytics": "Analítica",
+  "homePlaceholder": "Sesión iniciada como {{name}}. El registro de tiempo llega en la fase 03.",
+  "adminPlaceholder": "Esta pantalla de administración se construirá en la fase {{phase}}."
 }
