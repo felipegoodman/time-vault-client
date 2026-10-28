@@ -45,7 +45,7 @@ export class ApiError extends Error {
   }
 }
 
-interface ApiEnvelope<T> {
+interface ApiResponse<T> {
   success: boolean
   data: T | null
   message: string
@@ -54,11 +54,11 @@ interface ApiEnvelope<T> {
 
 const baseUrl = import.meta.env.VITE_API_URL ?? "http://localhost:8000"
 
-function readEnvelope<T>(body: unknown): ApiEnvelope<T> | null {
+function readResponse<T>(body: unknown): ApiResponse<T> | null {
   if (!body || typeof body !== "object" || !("success" in body) || !("data" in body)) {
     return null
   }
-  return body as ApiEnvelope<T>
+  return body as ApiResponse<T>
 }
 
 export async function request<T>(
@@ -84,8 +84,7 @@ export async function request<T>(
       parsed = null
     }
   }
-  const envelope = readEnvelope<T>(parsed)
-
+  const envelope = readResponse<T>(parsed)
   if (!response.ok || envelope?.success === false) {
     throw new ApiError(
       response.status,
