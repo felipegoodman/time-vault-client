@@ -35,32 +35,30 @@ export function clearToken(): void {
 
 export class ApiError extends Error {
   status: number
+  code: string
 
-  constructor(status: number, message: string) {
+  constructor(status: number, message: string, code = "REQUEST_FAILED") {
     super(message)
     this.name = "ApiError"
     this.status = status
+    this.code = code
   }
+}
+
+interface ApiEnvelope<T> {
+  success: boolean
+  data: T | null
+  message: string
+  error?: { code: string }
 }
 
 const baseUrl = import.meta.env.VITE_API_URL ?? "http://localhost:8000"
 
-function parseDetail(body: unknown): string {
-  if (body && typeof body === "object" && "detail" in body) {
-    const detail = (body as { detail: unknown }).detail
-    if (typeof detail === "string") {
-      return detail
-    }
-    if (
-      Array.isArray(detail) &&
-      detail[0] &&
-      typeof detail[0] === "object" &&
-      "msg" in detail[0]
-    ) {
-      return String((detail[0] as { msg: unknown }).msg)
-    }
+function readEnvelope<T>(body: unknown): ApiEnvelope<T> | null {
+  if (!body || typeof body !== "object" || !("success" in body) || !("data" in body)) {
+    return null
   }
-  return "Request failed"
+  return body as ApiEnvelope<T>
 }
 
 export async function request<T>(
@@ -77,25 +75,31 @@ export async function request<T>(
   }
 
   const response = await fetch(`${baseUrl}${path}`, { ...init, headers })
-
-  if (!response.ok) {
-    let message = "Request failed"
+  const text = await response.text()
+  let parsed: unknown = null
+  if (text) {
     try {
-      message = parseDetail(await response.json())
+      parsed = JSON.parse(text)
     } catch {
-      // keep default
+      parsed = null
     }
-    throw new ApiError(response.status, message)
+  }
+  const envelope = readEnvelope<T>(parsed)
+
+  if (!response.ok || envelope?.success === false) {
+    throw new ApiError(
+      response.status,
+      envelope?.message ?? "Request failed",
+      envelope?.error?.code ?? "REQUEST_FAILED",
+    )
   }
 
   if (response.status === 204) {
     return undefined as T
   }
-
-  const text = await response.text()
-  if (!text) {
-    return undefined as T
+  if (envelope === null) {
+    throw new ApiError(response.status, "Unexpected response", "INVALID_RESPONSE")
   }
 
-  return JSON.parse(text) as T
+  return envelope.data as T
 }
