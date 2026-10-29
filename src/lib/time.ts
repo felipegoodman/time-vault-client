@@ -46,6 +46,8 @@ export function isFutureLocalDay(date: Date): boolean {
   return isAfter(startOfDay(date), startOfDay(new Date()))
 }
 
-export function durationFromFields(hours: number, minutes: number): number {
-  return hours * 3600 + minutes * 60
+export function secondsBetween(startIso: string, endIso: string): number {
+  return Math.round(
+    (new Date(endIso).getTime() - new Date(startIso).getTime()) / 1000,
+  )
 }

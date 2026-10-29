@@ -1,8 +1,7 @@
 import { zodResolver } from "@hookform/resolvers/zod"
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
-import { format } from "date-fns"
-import { CalendarIcon } from "lucide-react"
-import { useEffect, useMemo, useState, useSyncExternalStore } from "react"
+import { CalendarIcon, Play, Square } from "lucide-react"
+import { useEffect, useId, useMemo, useRef, useState, useSyncExternalStore } from "react"
 import { Controller, useForm } from "react-hook-form"
 import { useTranslation } from "react-i18next"
 import { Link } from "react-router"
@@ -25,7 +24,9 @@ import {
   history,
   start,
   stop,
+  updateDescription,
   updateEntry,
+  type EntryWrite,
 } from "@/api/track"
 import type { Project, TimeEntry, User } from "@/api/types"
 import { Button } from "@/components/ui/button"
@@ -33,6 +34,7 @@ import { Calendar } from "@/components/ui/calendar"
 import {
   Card,
   CardContent,
+  CardDescription,
   CardHeader,
   CardTitle,
 } from "@/components/ui/card"
@@ -66,15 +68,17 @@ import { useSession } from "@/hooks/use-session"
 import { intervalSchema, type IntervalValues } from "@/lib/entry-schema"
 import {
   combineLocalIso,
-  durationFromFields,
   formatClock,
   formatDayHeading,
   formatDuration,
   localDayKey,
   toIsoDate,
 } from "@/lib/time"
+import { cn } from "@/lib/utils"
 
 const HISTORY_LIMIT = 50
+
+type EntryMode = "live" | "manual"
 
 function defaultRange(): DateRange {
   const to = new Date()
@@ -92,10 +96,81 @@ function fieldMessage(
   t: (key: string) => string,
 ): string | undefined {
   if (!message) return undefined
-  if (message === "dateInFuture" || message === "durationTooShort") {
+  if (
+    message === "dateInFuture" ||
+    message === "durationTooShort" ||
+    message === "endBeforeStart"
+  ) {
     return t(message)
   }
   return message
+}
+
+function toEntryWrite(values: IntervalValues, userId: number): EntryWrite {
+  return {
+    project_id: values.project_id,
+    start_time: combineLocalIso(values.date, values.start_time),
+    end_time: combineLocalIso(values.date, values.end_time),
+    description: values.description.trim() || null,
+    user_id: userId,
+  }
+}
+
+function endClock(entry: TimeEntry): string {
+  if (entry.end_time) return formatClock(entry.end_time)
+  const endMs =
+    new Date(entry.start_time).getTime() + (entry.duration_seconds ?? 3600) * 1000
+  return formatClock(new Date(endMs).toISOString())
+}
+
+function ModeSwitch({
+  mode,
+  tracking,
+  onChange,
+}: {
+  mode: EntryMode
+  tracking: boolean
+  onChange: (mode: EntryMode) => void
+}) {
+  const { t } = useTranslation("timer")
+  const options = [
+    ["live", t("liveMode")],
+    ["manual", t("manualMode")],
+  ] as const
+
+  return (
+    <div
+      role="tablist"
+      aria-label={t("entryMode")}
+      className="inline-flex rounded-lg bg-muted p-1"
+    >
+      {options.map(([value, label]) => {
+        const selected = mode === value
+        return (
+          <button
+            key={value}
+            type="button"
+            role="tab"
+            id={`${value}-tab`}
+            aria-selected={selected}
+            aria-controls={`${value}-panel`}
+            className={cn(
+              "inline-flex items-center rounded-md px-3 py-1.5 text-sm font-medium transition-colors",
+              selected
+                ? "bg-background text-foreground shadow-sm"
+                : "text-muted-foreground hover:text-foreground",
+            )}
+            onClick={() => onChange(value)}
+          >
+            {label}
+            {value === "live" && tracking ? (
+              <span className="ml-2 size-2 animate-pulse rounded-full bg-primary" />
+            ) : null}
+          </button>
+        )
+      })}
+    </div>
+  )
 }
 
 function IntervalForm({
@@ -108,10 +183,14 @@ function IntervalForm({
   projects: Project[]
   values: IntervalValues
   submitLabel: string
-  onSubmit: (values: IntervalValues) => Promise<void>
+  onSubmit: (values: IntervalValues) => Promise<boolean>
   formError?: string
 }) {
   const { t } = useTranslation("timer")
+  const startId = useId()
+  const endId = useId()
+  const descriptionId = useId()
+  const [today] = useState(() => toIsoDate(new Date()))
   const form = useForm<IntervalValues>({
     resolver: zodResolver(intervalSchema),
     defaultValues: values,
@@ -121,8 +200,8 @@ function IntervalForm({
     <form
       className="grid gap-3 md:grid-cols-2"
       onSubmit={form.handleSubmit(async (next) => {
-        await onSubmit(next)
-        form.reset(values)
+        const saved = await onSubmit(next)
+        if (saved) form.reset(values)
       })}
     >
       <div className="space-y-2 md:col-span-2">
@@ -158,7 +237,7 @@ function IntervalForm({
             <Input
               type="date"
               value={toIsoDate(field.value)}
-              max={toIsoDate(new Date())}
+              max={today}
               onChange={(event) =>
                 field.onChange(new Date(`${event.target.value}T00:00:00`))
               }
@@ -172,62 +251,109 @@ function IntervalForm({
         ) : null}
       </div>
       <div className="space-y-2">
-        <Label htmlFor="start_time">{t("startTime")}</Label>
-        <Input id="start_time" type="time" {...form.register("start_time")} />
+        <Label htmlFor={startId}>{t("startTime")}</Label>
+        <Input id={startId} type="time" step={60} {...form.register("start_time")} />
       </div>
       <div className="space-y-2">
-        <Label htmlFor="hours">{t("hours")}</Label>
-        <Input
-          id="hours"
-          type="number"
-          min={0}
-          max={24}
-          {...form.register("hours", { valueAsNumber: true })}
-        />
-      </div>
-      <div className="space-y-2">
-        <Label htmlFor="minutes">{t("minutes")}</Label>
-        <Input
-          id="minutes"
-          type="number"
-          min={0}
-          max={59}
-          {...form.register("minutes", { valueAsNumber: true })}
-        />
-        {form.formState.errors.minutes ? (
+        <Label htmlFor={endId}>{t("endTime")}</Label>
+        <Input id={endId} type="time" step={60} {...form.register("end_time")} />
+        {form.formState.errors.end_time ? (
           <p className="text-sm text-destructive">
-            {fieldMessage(form.formState.errors.minutes.message, t)}
+            {fieldMessage(form.formState.errors.end_time.message, t)}
           </p>
         ) : null}
       </div>
       <div className="space-y-2 md:col-span-2">
-        <Label htmlFor="description">{t("description")}</Label>
-        <Input id="description" {...form.register("description")} />
+        <Label htmlFor={descriptionId}>{t("description")}</Label>
+        <Input id={descriptionId} {...form.register("description")} />
       </div>
       {formError ? <p className="text-sm text-destructive md:col-span-2">{formError}</p> : null}
       <div className="md:col-span-2">
         <Button type="submit" disabled={form.formState.isSubmitting}>
-          {submitLabel}
+          {form.formState.isSubmitting ? t("saving") : submitLabel}
         </Button>
       </div>
     </form>
   )
 }
 
-function TimerCard({ projects, user }: { projects: Project[]; user: User }) {
+function EntryComposer({ projects, user }: { projects: Project[]; user: User }) {
   const { t } = useTranslation("timer")
   const queryClient = useQueryClient()
+  const descriptionId = useId()
+  const [mode, setMode] = useState<EntryMode>("live")
+  const [manualError, setManualError] = useState<string>()
   const [projectId, setProjectId] = useState<string>("")
   const [description, setDescription] = useState("")
+  const [descriptionStatus, setDescriptionStatus] = useState<"idle" | "saving">("idle")
   const [now, setNow] = useState(() => Date.now())
+  const [trackedId, setTrackedId] = useState<number | null>(null)
+  const savedDescription = useRef<string | null>(null)
+  const descriptionRef = useRef(description)
+  const descriptionSave = useRef<Promise<void>>(Promise.resolve())
+  const activeRef = useRef<TimeEntry | null>(null)
+  const [manualDefaults] = useState<IntervalValues>(() => ({
+    project_id: projects[0].id,
+    date: new Date(),
+    start_time: "09:00",
+    end_time: "10:00",
+    description: "",
+  }))
+
   const activeQuery = useQuery({ queryKey: ["active"], queryFn: getActive })
   const active = activeQuery.data ?? null
+  const activeId = active?.id
+  const activeStart = active?.start_time
+
+  if (active && active.id !== trackedId) {
+    setTrackedId(active.id)
+    setDescription(active.description ?? "")
+  } else if (!active && trackedId !== null) {
+    setTrackedId(null)
+  }
 
   useEffect(() => {
-    if (!active) return
+    descriptionRef.current = description
+  }, [description])
+
+  useEffect(() => {
+    activeRef.current = active
+    savedDescription.current = active ? (active.description ?? null) : null
+  }, [active])
+
+  useEffect(() => {
+    if (!activeId || !activeStart) return
     const id = window.setInterval(() => setNow(Date.now()), 1000)
     return () => window.clearInterval(id)
-  }, [active])
+  }, [activeId, activeStart])
+
+  const elapsed = active
+    ? formatDuration((now - new Date(active.start_time).getTime()) / 1000)
+    : "00:00:00"
+
+  async function saveDescription(entryId: number, value: string) {
+    const next = value.trim() || null
+    if (next === savedDescription.current) return
+    setDescriptionStatus("saving")
+    const run = (async () => {
+      try {
+        await updateDescription(entryId, next)
+        savedDescription.current = next
+        queryClient.setQueryData<TimeEntry | null>(["active"], (current) =>
+          current && current.id === entryId ? { ...current, description: next } : current,
+        )
+        await queryClient.invalidateQueries({ queryKey: ["history"] })
+      } catch (error) {
+        toast.error(
+          error instanceof ApiError ? error.message : t("descriptionSaveFailed"),
+        )
+      } finally {
+        setDescriptionStatus("idle")
+      }
+    })()
+    descriptionSave.current = run
+    await run
+  }
 
   const startMutation = useMutation({
     mutationFn: (id: number) => start(id),
@@ -245,20 +371,27 @@ function TimerCard({ projects, user }: { projects: Project[]; user: User }) {
         setPendingActive(entry)
       }
       queryClient.setQueryData(["active"], entry)
+      toast.success(t("started"))
       void queryClient.invalidateQueries({ queryKey: ["history"] })
       void queryClient.invalidateQueries({ queryKey: ["active"] })
     },
     onError: (error) => {
+      if (error instanceof ApiError && error.status === 409) {
+        toast.error(t("alreadyRunning"))
+        void queryClient.invalidateQueries({ queryKey: ["active"] })
+        return
+      }
       toast.error(error instanceof ApiError ? error.message : t("unexpectedError"))
     },
   })
 
   const stopMutation = useMutation({
-    mutationFn: () => {
+    mutationFn: async () => {
       if (!active) {
         throw new Error("missing")
       }
-      return stop(active.id, description.trim() || undefined)
+      await descriptionSave.current
+      return stop(active.id, descriptionRef.current.trim() || null)
     },
     onSuccess: async () => {
       if (!apiGapsEnabled()) {
@@ -266,71 +399,195 @@ function TimerCard({ projects, user }: { projects: Project[]; user: User }) {
       }
       queryClient.setQueryData(["active"], null)
       setDescription("")
+      savedDescription.current = null
+      toast.success(t("entrySaved"))
       await queryClient.invalidateQueries({ queryKey: ["history"] })
       await queryClient.invalidateQueries({ queryKey: ["active"] })
     },
     onError: async (error) => {
-      if (error instanceof ApiError && error.status === 409) {
+      const current = activeRef.current
+      if (error instanceof ApiError && error.status === 409 && current) {
+        const text = descriptionRef.current.trim() || null
+        if (text) {
+          try {
+            await updateDescription(current.id, text)
+          } catch {
+            toast.error(t("descriptionSaveFailed"))
+          }
+        }
         queryClient.setQueryData(["active"], null)
         if (!apiGapsEnabled()) {
           setPendingActive(null)
         }
+        setDescription("")
         await queryClient.invalidateQueries({ queryKey: ["history"] })
+        await queryClient.invalidateQueries({ queryKey: ["active"] })
         return
       }
       toast.error(error instanceof ApiError ? error.message : t("unexpectedError"))
     },
   })
 
-  const elapsed = active
-    ? formatDuration((now - new Date(active.start_time).getTime()) / 1000)
-    : "00:00:00"
-
   return (
-    <Card>
+    <Card className={cn(active && "ring-2 ring-primary/50")}>
       <CardHeader>
-        <CardTitle>{t("timerTitle")}</CardTitle>
+        <div className="flex flex-wrap items-start justify-between gap-3">
+          <div className="space-y-1">
+            <CardTitle>{mode === "live" ? t("timerTitle") : t("backfillTitle")}</CardTitle>
+            <CardDescription>
+              {mode === "live" ? t("liveHint") : t("manualHint")}
+            </CardDescription>
+          </div>
+          <ModeSwitch mode={mode} tracking={Boolean(active)} onChange={setMode} />
+        </div>
       </CardHeader>
-      <CardContent className="space-y-3">
-        {active ? (
-          <>
-            <p className="text-lg font-medium">
-              {projectName(projects, active.project_id)} · {elapsed}
-            </p>
-            <div className="space-y-2">
-              <Label htmlFor="timer-description">{t("description")}</Label>
-              <Input
-                id="timer-description"
-                value={description}
-                onChange={(event) => setDescription(event.target.value)}
-              />
+      <CardContent>
+        <div
+          id="live-panel"
+          role="tabpanel"
+          aria-labelledby="live-tab"
+          hidden={mode !== "live"}
+          className={cn("space-y-4", mode !== "live" && "hidden")}
+        >
+          {activeQuery.isPending ? <p>{t("loading")}</p> : null}
+          {activeQuery.isError && !active ? (
+            <div className="space-y-3">
+              <p className="text-sm text-destructive">{t("activeLoadError")}</p>
+              <Button
+                type="button"
+                variant="outline"
+                onClick={() => void activeQuery.refetch()}
+              >
+                {t("retry")}
+              </Button>
             </div>
-            <Button onClick={() => stopMutation.mutate()} disabled={stopMutation.isPending}>
-              {t("stop")}
-            </Button>
-          </>
-        ) : (
-          <>
-            <Select value={projectId} onValueChange={setProjectId}>
-              <SelectTrigger className="w-full">
-                <SelectValue placeholder={t("selectProject")} />
-              </SelectTrigger>
-              <SelectContent>
-                {projects.map((project) => (
-                  <SelectItem key={project.id} value={String(project.id)}>
-                    {project.name}
-                  </SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
-            <Button
-              disabled={!projectId || startMutation.isPending}
-              onClick={() => startMutation.mutate(Number(projectId))}
-            >
-              {t("start")}
-            </Button>
-          </>
-        )}
+          ) : null}
+          {!activeQuery.isPending && active ? (
+            <div className="space-y-4">
+              <div className="flex items-center gap-2">
+                <span className="relative flex size-2.5">
+                  <span className="absolute inline-flex size-full animate-ping rounded-full bg-primary opacity-60" />
+                  <span className="relative inline-flex size-2.5 rounded-full bg-primary" />
+                </span>
+                <Badge variant="secondary">{t("tracking")}</Badge>
+                <span className="text-sm text-muted-foreground">
+                  {projectName(projects, active.project_id)}
+                </span>
+              </div>
+              <div>
+                <p className="text-4xl font-semibold tabular-nums tracking-tight">{elapsed}</p>
+                <p className="text-sm text-muted-foreground">
+                  {t("startedAt", { time: formatClock(active.start_time) })}
+                </p>
+              </div>
+              <div className="space-y-2">
+                <Label htmlFor={descriptionId}>{t("description")}</Label>
+                <Input
+                  id={descriptionId}
+                  value={description}
+                  placeholder={t("descriptionPlaceholder")}
+                  onChange={(event) => {
+                    descriptionRef.current = event.target.value
+                    setDescription(event.target.value)
+                  }}
+                  onBlur={(event) => {
+                    void saveDescription(active.id, event.target.value)
+                  }}
+                />
+                <p className="text-sm text-muted-foreground">
+                  {descriptionStatus === "saving" ? t("saving") : t("descriptionHint")}
+                </p>
+              </div>
+              <Button
+                type="button"
+                onClick={() => stopMutation.mutate()}
+                disabled={stopMutation.isPending}
+              >
+                <Square />
+                {stopMutation.isPending ? t("stopping") : t("stop")}
+              </Button>
+            </div>
+          ) : null}
+          {!activeQuery.isPending && !activeQuery.isError && !active ? (
+            <div className="space-y-3">
+              <div className="space-y-2">
+                <Label>{t("project")}</Label>
+                <Select value={projectId} onValueChange={setProjectId}>
+                  <SelectTrigger className="w-full">
+                    <SelectValue placeholder={t("selectProject")} />
+                  </SelectTrigger>
+                  <SelectContent>
+                    {projects.map((project) => (
+                      <SelectItem key={project.id} value={String(project.id)}>
+                        {project.name}
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+              </div>
+              <Button
+                type="button"
+                disabled={!projectId || startMutation.isPending || Boolean(active)}
+                onClick={() => startMutation.mutate(Number(projectId))}
+              >
+                <Play />
+                {startMutation.isPending ? t("starting") : t("start")}
+              </Button>
+            </div>
+          ) : null}
+        </div>
+        <div
+          id="manual-panel"
+          role="tabpanel"
+          aria-labelledby="manual-tab"
+          hidden={mode !== "manual"}
+          className={cn("space-y-4", mode !== "manual" && "hidden")}
+        >
+          {active ? (
+            <div className="flex flex-wrap items-center justify-between gap-2 rounded-lg bg-muted px-3 py-2">
+              <div className="flex items-center gap-2 text-sm">
+                <span className="size-2 animate-pulse rounded-full bg-primary" />
+                <span className="font-medium">{t("timerStillRunning")}</span>
+                <span className="text-muted-foreground">
+                  {projectName(projects, active.project_id)} · {elapsed}
+                </span>
+              </div>
+              <Button
+                type="button"
+                variant="outline"
+                size="sm"
+                onClick={() => setMode("live")}
+              >
+                {t("backToTimer")}
+              </Button>
+            </div>
+          ) : null}
+          <IntervalForm
+            projects={projects}
+            values={manualDefaults}
+            submitLabel={t("save")}
+            formError={manualError}
+            onSubmit={async (values) => {
+              try {
+                setManualError(undefined)
+                await createEntry(toEntryWrite(values, user.id))
+                toast.success(t("entrySaved"))
+                if (apiGapsEnabled()) {
+                  await queryClient.invalidateQueries({ queryKey: ["history"] })
+                }
+                return true
+              } catch (error) {
+                const message = error instanceof ApiError ? error.message : t("unexpectedError")
+                if (error instanceof ApiError && (error.status === 403 || error.status === 422)) {
+                  setManualError(message)
+                  return false
+                }
+                toast.error(message)
+                return false
+              }
+            }}
+          />
+        </div>
       </CardContent>
     </Card>
   )
@@ -388,25 +645,18 @@ function HistorySection({
     return [...map.entries()].sort((a, b) => (a[0] < b[0] ? 1 : -1))
   }, [historyQuery.data])
 
-  function toWrite(values: IntervalValues) {
-    return {
-      project_id: values.project_id,
-      start_time: combineLocalIso(values.date, values.start_time),
-      duration_seconds: durationFromFields(values.hours, values.minutes),
-      description: values.description.trim() || null,
-      user_id: user.id,
-    }
-  }
-
   async function handleUpdate(values: IntervalValues) {
-    if (!editing) return
+    if (!editing) return false
     try {
       setFormError(undefined)
-      await updateEntry(editing.id, toWrite(values))
+      await updateEntry(editing.id, toEntryWrite(values, user.id))
       setEditing(null)
+      toast.success(t("entrySaved"))
       await queryClient.invalidateQueries({ queryKey: ["history"] })
+      return true
     } catch (error) {
       setFormError(error instanceof ApiError ? error.message : t("unexpectedError"))
+      return false
     }
   }
 
@@ -508,9 +758,8 @@ function HistorySection({
               values={{
                 project_id: editing.project_id,
                 date: new Date(editing.start_time),
-                start_time: format(new Date(editing.start_time), "HH:mm"),
-                hours: Math.floor((editing.duration_seconds ?? 0) / 3600),
-                minutes: Math.floor(((editing.duration_seconds ?? 0) % 3600) / 60),
+                start_time: formatClock(editing.start_time),
+                end_time: endClock(editing),
                 description: editing.description ?? "",
               }}
               submitLabel={t("save")}
@@ -586,8 +835,6 @@ export function TimeEntryPage() {
   const { t } = useTranslation("timer")
   const session = useSession()
   const user = session.status === "authenticated" ? session.user : null
-  const [backfillError, setBackfillError] = useState<string>()
-  const queryClient = useQueryClient()
   const projectsQuery = useQuery({
     queryKey: ["projects"],
     queryFn: listProjects,
@@ -597,18 +844,17 @@ export function TimeEntryPage() {
     return null
   }
 
-  const currentUser = user
   const projects = projectsQuery.data ?? []
 
   if (projectsQuery.isPending) {
-    return <p>...</p>
+    return <p>{t("loading")}</p>
   }
 
   if (projects.length === 0) {
     return (
       <Card>
         <CardContent className="py-8">
-          {currentUser.is_admin ? (
+          {user.is_admin ? (
             <p>
               {t("emptyAdmin")}{" "}
               <Link className="underline" to="/admin/projects">
@@ -623,53 +869,10 @@ export function TimeEntryPage() {
     )
   }
 
-  async function handleBackfill(values: IntervalValues) {
-    try {
-      setBackfillError(undefined)
-      await createEntry({
-        project_id: values.project_id,
-        start_time: combineLocalIso(values.date, values.start_time),
-        duration_seconds: durationFromFields(values.hours, values.minutes),
-        description: values.description.trim() || null,
-        user_id: currentUser.id,
-      })
-      if (apiGapsEnabled()) {
-        await queryClient.invalidateQueries({ queryKey: ["history"] })
-      }
-    } catch (error) {
-      if (error instanceof ApiError && (error.status === 403 || error.status === 422)) {
-        setBackfillError(error.message)
-        return
-      }
-      toast.error(error instanceof ApiError ? error.message : t("unexpectedError"))
-    }
-  }
-
   return (
     <div className="space-y-6">
-      <TimerCard projects={projects} user={currentUser} />
-      <Card>
-        <CardHeader>
-          <CardTitle>{t("backfillTitle")}</CardTitle>
-        </CardHeader>
-        <CardContent>
-          <IntervalForm
-            projects={projects}
-            values={{
-              project_id: projects[0].id,
-              date: new Date(),
-              start_time: "09:00",
-              hours: 1,
-              minutes: 0,
-              description: "",
-            }}
-            submitLabel={t("save")}
-            onSubmit={handleBackfill}
-            formError={backfillError}
-          />
-        </CardContent>
-      </Card>
-      <HistorySection projects={projects} user={currentUser} />
+      <EntryComposer projects={projects} user={user} />
+      <HistorySection projects={projects} user={user} />
     </div>
   )
 }

@@ -1,9 +1,12 @@
+import { secondsBetween } from "@/lib/time"
+
 import { apiGapsEnabled, request } from "./http"
 import {
   addPendingEntry,
   applyLocalHistory,
   deletePendingEntry,
   getPendingActive,
+  setPendingActive,
   updatePendingEntry,
 } from "./pending"
 import type { HistoryResponse, StartResponse, TimeEntry } from "./types"
@@ -11,10 +14,9 @@ import type { HistoryResponse, StartResponse, TimeEntry } from "./types"
 export interface EntryWrite {
   project_id: number
   start_time: string
-  duration_seconds: number
+  end_time: string
   description: string | null
   user_id?: number
-  end_time?: string
 }
 
 export function start(projectId: number): Promise<StartResponse> {
@@ -26,14 +28,14 @@ export function start(projectId: number): Promise<StartResponse> {
 
 export function stop(
   entryId: number,
-  description?: string,
+  description?: string | null,
 ): Promise<TimeEntry> {
   return request<TimeEntry>(`/api/v1/track/${entryId}/stop`, {
     method: "PUT",
     body:
-      description !== undefined && description !== ""
-        ? JSON.stringify({ description })
-        : undefined,
+      description === undefined
+        ? undefined
+        : JSON.stringify({ description }),
   })
 }
 
@@ -78,19 +80,16 @@ export async function createEntry(body: EntryWrite): Promise<TimeEntry> {
       body: JSON.stringify({
         project_id: body.project_id,
         start_time: body.start_time,
-        duration_seconds: body.duration_seconds,
+        end_time: body.end_time,
         description: body.description,
       }),
     })
   }
-  const end = new Date(
-    new Date(body.start_time).getTime() + body.duration_seconds * 1000,
-  )
   return addPendingEntry({
     project_id: body.project_id,
     start_time: body.start_time,
-    end_time: end.toISOString(),
-    duration_seconds: body.duration_seconds,
+    end_time: body.end_time,
+    duration_seconds: secondsBetween(body.start_time, body.end_time),
     description: body.description,
     user_id: body.user_id ?? 0,
   })
@@ -100,15 +99,12 @@ export async function updateEntry(
   entryId: number,
   body: EntryWrite,
 ): Promise<TimeEntry> {
-  const end = new Date(
-    new Date(body.start_time).getTime() + body.duration_seconds * 1000,
-  ).toISOString()
   const next: TimeEntry = {
     id: entryId,
     project_id: body.project_id,
     start_time: body.start_time,
-    end_time: end,
-    duration_seconds: body.duration_seconds,
+    end_time: body.end_time,
+    duration_seconds: secondsBetween(body.start_time, body.end_time),
     description: body.description,
     user_id: body.user_id ?? 0,
   }
@@ -117,12 +113,29 @@ export async function updateEntry(
       method: "PATCH",
       body: JSON.stringify({
         start_time: body.start_time,
-        duration_seconds: body.duration_seconds,
+        end_time: body.end_time,
         description: body.description,
       }),
     })
   }
   return updatePendingEntry(entryId, next) ?? next
+}
+
+export async function updateDescription(
+  entryId: number,
+  description: string | null,
+): Promise<void> {
+  if (apiGapsEnabled()) {
+    await request<TimeEntry>(`/api/v1/track/entries/${entryId}`, {
+      method: "PATCH",
+      body: JSON.stringify({ description }),
+    })
+    return
+  }
+  const active = getPendingActive()
+  if (active?.id === entryId) {
+    setPendingActive({ ...active, description })
+  }
 }
 
 export async function deleteEntry(entryId: number): Promise<void> {
