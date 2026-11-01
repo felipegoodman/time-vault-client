@@ -1,5 +1,6 @@
 import { zodResolver } from "@hookform/resolvers/zod"
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
+import { X } from "lucide-react"
 import { useState } from "react"
 import { useForm } from "react-hook-form"
 import { useTranslation } from "react-i18next"
@@ -25,7 +26,9 @@ import {
   AlertDialogHeader,
   AlertDialogTitle,
 } from "@/components/ui/alert-dialog"
+import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
+import { Checkbox } from "@/components/ui/checkbox"
 import {
   Card,
   CardContent,
@@ -40,13 +43,7 @@ import {
 } from "@/components/ui/dialog"
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "@/components/ui/select"
+import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover"
 import {
   Table,
   TableBody,
@@ -138,7 +135,7 @@ export function AdminProjectsPage() {
   const [creating, setCreating] = useState(false)
   const [editing, setEditing] = useState(false)
   const [removeUserId, setRemoveUserId] = useState<number | null>(null)
-  const [addUserId, setAddUserId] = useState<string>("")
+  const [selectedUserIds, setSelectedUserIds] = useState<number[]>([])
 
   const projectsQuery = useQuery({
     queryKey: ["projects"],
@@ -185,16 +182,26 @@ export function AdminProjectsPage() {
   })
 
   const addMutation = useMutation({
-    mutationFn: (userId: number) => addMember(selectedId!, userId),
-    onSuccess: async () => {
-      setAddUserId("")
+    mutationFn: async (userIds: number[]) => {
+      const failed: number[] = []
+      for (const userId of userIds) {
+        try {
+          await addMember(selectedId!, userId)
+        } catch {
+          failed.push(userId)
+        }
+      }
+      return failed
+    },
+    onSuccess: async (failed) => {
+      setSelectedUserIds(failed)
+      if (failed.length > 0) {
+        toast.error(t("someMembersFailed"))
+      }
       await queryClient.invalidateQueries({
         queryKey: ["projects", selectedId, "members"],
       })
       await queryClient.invalidateQueries({ queryKey: ["projects"] })
-    },
-    onError: (error) => {
-      toast.error(error instanceof ApiError ? error.message : t("unexpectedError"))
     },
   })
 
@@ -241,10 +248,13 @@ export function AdminProjectsPage() {
                       "cursor-pointer",
                       selectedId === project.id && "bg-muted",
                     )}
-                    onClick={() => setSelectedId(project.id)}
+                    onClick={() => {
+                      setSelectedId(project.id)
+                      setSelectedUserIds([])
+                    }}
                   >
                     <TableCell>{project.name}</TableCell>
-                    <TableCell>
+                    <TableCell className="max-w-xs whitespace-normal break-words [overflow-wrap:anywhere]">
                       {project.description ?? t("noDescription")}
                     </TableCell>
                     <TableCell>
@@ -264,7 +274,7 @@ export function AdminProjectsPage() {
             <CardContent className="space-y-4">
               {selected ? (
                 <>
-                  <p className="text-sm text-muted-foreground">
+                  <p className="text-sm break-words text-muted-foreground [overflow-wrap:anywhere]">
                     {selected.description ?? t("noDescription")}
                   </p>
                   <Button variant="outline" onClick={() => setEditing(true)}>
@@ -272,49 +282,96 @@ export function AdminProjectsPage() {
                   </Button>
                   <div className="space-y-2">
                     <h2 className="text-sm font-medium">{t("members")}</h2>
-                    <ul className="space-y-2">
-                      {members.map((member) => (
-                        <li
-                          key={member.id}
-                          className="flex items-center justify-between gap-2 text-sm"
-                        >
-                          <span>
-                            {member.first_name} {member.last_name}
-                            <span className="block text-muted-foreground">
-                              {member.email}
-                            </span>
-                          </span>
-                          <Button
-                            variant="outline"
-                            size="sm"
-                            onClick={() => setRemoveUserId(member.id)}
+                    {members.length > 0 ? (
+                      <div className="flex flex-wrap gap-1.5">
+                        {members.map((member) => (
+                          <Badge
+                            key={member.id}
+                            variant="secondary"
+                            className="h-auto max-w-full py-1 pr-1"
                           >
-                            {t("remove")}
-                          </Button>
-                        </li>
-                      ))}
-                    </ul>
+                            <span className="truncate">
+                              {member.first_name} {member.last_name}
+                            </span>
+                            <button
+                              type="button"
+                              className="rounded-sm hover:bg-background"
+                              aria-label={t("remove")}
+                              onClick={() => setRemoveUserId(member.id)}
+                            >
+                              <X />
+                            </button>
+                          </Badge>
+                        ))}
+                      </div>
+                    ) : (
+                      <p className="text-sm text-muted-foreground">{t("noMembers")}</p>
+                    )}
                     {candidates.length === 0 ? (
                       <p className="text-sm text-muted-foreground">{t("allUsersAdded")}</p>
                     ) : (
-                      <div className="flex gap-2">
-                        <Select value={addUserId} onValueChange={setAddUserId}>
-                          <SelectTrigger className="w-full">
-                            <SelectValue placeholder={t("selectUser")} />
-                          </SelectTrigger>
-                          <SelectContent>
-                            {candidates.map((user) => (
-                              <SelectItem key={user.id} value={String(user.id)}>
-                                {user.first_name} {user.last_name}
-                              </SelectItem>
-                            ))}
-                          </SelectContent>
-                        </Select>
+                      <div className="space-y-2">
+                        <Popover>
+                          <PopoverTrigger asChild>
+                            <Button
+                              type="button"
+                              variant="outline"
+                              className="h-auto min-h-8 w-full justify-start font-normal whitespace-normal"
+                            >
+                              {selectedUserIds.length === 0 ? (
+                                <span className="text-muted-foreground">{t("selectUsers")}</span>
+                              ) : (
+                                <span className="flex flex-wrap gap-1">
+                                  {candidates
+                                    .filter((user) => selectedUserIds.includes(user.id))
+                                    .map((user) => (
+                                      <Badge key={user.id} variant="outline">
+                                        {user.first_name} {user.last_name}
+                                      </Badge>
+                                    ))}
+                                </span>
+                              )}
+                            </Button>
+                          </PopoverTrigger>
+                          <PopoverContent className="w-72 p-2" align="start">
+                            <div className="max-h-60 space-y-1 overflow-y-auto">
+                              {candidates.map((user) => {
+                                const checked = selectedUserIds.includes(user.id)
+                                return (
+                                  <label
+                                    key={user.id}
+                                    className="flex cursor-pointer items-start gap-2 rounded-md px-2 py-1.5 hover:bg-muted"
+                                  >
+                                    <Checkbox
+                                      checked={checked}
+                                      onCheckedChange={(next) => {
+                                        setSelectedUserIds((current) =>
+                                          next === true
+                                            ? [...current, user.id]
+                                            : current.filter((id) => id !== user.id),
+                                        )
+                                      }}
+                                    />
+                                    <span className="min-w-0">
+                                      <span className="block">
+                                        {user.first_name} {user.last_name}
+                                      </span>
+                                      <span className="block truncate text-muted-foreground">
+                                        {user.email}
+                                      </span>
+                                    </span>
+                                  </label>
+                                )
+                              })}
+                            </div>
+                          </PopoverContent>
+                        </Popover>
                         <Button
-                          disabled={!addUserId || addMutation.isPending}
-                          onClick={() => addMutation.mutate(Number(addUserId))}
+                          type="button"
+                          disabled={selectedUserIds.length === 0 || addMutation.isPending}
+                          onClick={() => addMutation.mutate(selectedUserIds)}
                         >
-                          {t("addMember")}
+                          {t("addMembers")}
                         </Button>
                       </div>
                     )}

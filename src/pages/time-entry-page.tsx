@@ -29,6 +29,7 @@ import {
   type EntryWrite,
 } from "@/api/track"
 import type { Project, TimeEntry, User } from "@/api/types"
+import { DatePickerField, TimePickerField } from "@/components/date-time-picker"
 import { Button } from "@/components/ui/button"
 import { Calendar } from "@/components/ui/calendar"
 import {
@@ -190,7 +191,6 @@ function IntervalForm({
   const startId = useId()
   const endId = useId()
   const descriptionId = useId()
-  const [today] = useState(() => toIsoDate(new Date()))
   const form = useForm<IntervalValues>({
     resolver: zodResolver(intervalSchema),
     defaultValues: values,
@@ -228,40 +228,59 @@ function IntervalForm({
           )}
         />
       </div>
-      <div className="space-y-2">
-        <Label>{t("date")}</Label>
-        <Controller
-          control={form.control}
-          name="date"
-          render={({ field }) => (
-            <Input
-              type="date"
-              value={toIsoDate(field.value)}
-              max={today}
-              onChange={(event) =>
-                field.onChange(new Date(`${event.target.value}T00:00:00`))
-              }
+      <div className="@container space-y-3 md:col-span-2">
+        <div className="grid gap-3 @min-[36rem]:grid-cols-3">
+          <div className="space-y-2">
+            <Label>{t("date")}</Label>
+            <Controller
+              control={form.control}
+              name="date"
+              render={({ field }) => (
+                <DatePickerField value={field.value} onChange={field.onChange} />
+              )}
             />
-          )}
-        />
-        {form.formState.errors.date ? (
-          <p className="text-sm text-destructive">
-            {fieldMessage(form.formState.errors.date.message, t)}
-          </p>
-        ) : null}
-      </div>
-      <div className="space-y-2">
-        <Label htmlFor={startId}>{t("startTime")}</Label>
-        <Input id={startId} type="time" step={60} {...form.register("start_time")} />
-      </div>
-      <div className="space-y-2">
-        <Label htmlFor={endId}>{t("endTime")}</Label>
-        <Input id={endId} type="time" step={60} {...form.register("end_time")} />
-        {form.formState.errors.end_time ? (
-          <p className="text-sm text-destructive">
-            {fieldMessage(form.formState.errors.end_time.message, t)}
-          </p>
-        ) : null}
+            {form.formState.errors.date ? (
+              <p className="text-sm text-destructive">
+                {fieldMessage(form.formState.errors.date.message, t)}
+              </p>
+            ) : null}
+          </div>
+          <div className="grid grid-cols-2 gap-3 @min-[36rem]:col-span-2">
+            <div className="min-w-0 space-y-2">
+              <Label htmlFor={startId}>{t("startTime")}</Label>
+              <Controller
+                control={form.control}
+                name="start_time"
+                render={({ field }) => (
+                  <TimePickerField
+                    id={startId}
+                    value={field.value}
+                    onChange={field.onChange}
+                  />
+                )}
+              />
+            </div>
+            <div className="min-w-0 space-y-2">
+              <Label htmlFor={endId}>{t("endTime")}</Label>
+              <Controller
+                control={form.control}
+                name="end_time"
+                render={({ field }) => (
+                  <TimePickerField
+                    id={endId}
+                    value={field.value}
+                    onChange={field.onChange}
+                  />
+                )}
+              />
+              {form.formState.errors.end_time ? (
+                <p className="text-sm text-destructive">
+                  {fieldMessage(form.formState.errors.end_time.message, t)}
+                </p>
+              ) : null}
+            </div>
+          </div>
+        </div>
       </div>
       <div className="space-y-2 md:col-span-2">
         <Label htmlFor={descriptionId}>{t("description")}</Label>
@@ -805,16 +824,16 @@ function HistoryRow({
       : t("running")
 
   return (
-    <li className="flex flex-wrap items-center justify-between gap-2 rounded-md border p-3">
-      <div>
+    <li className="flex items-start justify-between gap-2 overflow-hidden rounded-md border p-3">
+      <div className="min-w-0 flex-1">
         <div className="font-medium">{projectName(projects, entry.project_id)}</div>
-        <div className="text-sm text-muted-foreground">
+        <div className="text-sm break-words text-muted-foreground [overflow-wrap:anywhere]">
           {formatClock(entry.start_time)}
           {entry.end_time ? ` – ${formatClock(entry.end_time)}` : ""} · {duration}
           {entry.description ? ` · ${entry.description}` : ""}
         </div>
       </div>
-      <div className="flex items-center gap-2">
+      <div className="flex shrink-0 items-center gap-2">
         {isPendingEntry(entry) ? <Badge>{t("notSynced")}</Badge> : null}
         {stopped ? (
           <>
