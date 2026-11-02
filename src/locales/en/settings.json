@@ -1,0 +1,13 @@
+{
+  "title": "Settings",
+  "appearance": "Appearance",
+  "passwordTitle": "Password",
+  "passwordDescription": "Use your current password to set a new one.",
+  "currentPassword": "Current password",
+  "newPassword": "New password",
+  "confirmPassword": "Confirm password",
+  "passwordMismatch": "Passwords do not match",
+  "savePassword": "Change password",
+  "passwordChanged": "Password changed",
+  "unexpectedError": "Something went wrong. Try again."
+}

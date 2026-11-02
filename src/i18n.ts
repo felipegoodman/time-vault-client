@@ -4,13 +4,17 @@ import { initReactI18next } from "react-i18next"
 
 import enAnalytics from "./locales/en/analytics.json"
 import enAuth from "./locales/en/auth.json"
+import enClients from "./locales/en/clients.json"
 import enCommon from "./locales/en/common.json"
 import enProjects from "./locales/en/projects.json"
+import enSettings from "./locales/en/settings.json"
 import enTimer from "./locales/en/timer.json"
 import esAnalytics from "./locales/es/analytics.json"
 import esAuth from "./locales/es/auth.json"
+import esClients from "./locales/es/clients.json"
 import esCommon from "./locales/es/common.json"
 import esProjects from "./locales/es/projects.json"
+import esSettings from "./locales/es/settings.json"
 import esTimer from "./locales/es/timer.json"
 
 void i18n
@@ -18,7 +22,7 @@ void i18n
   .use(initReactI18next)
   .init({
     fallbackLng: "en",
-    ns: ["common", "auth", "timer", "projects", "analytics"],
+    ns: ["common", "auth", "timer", "projects", "clients", "analytics", "settings"],
     defaultNS: "common",
     resources: {
       en: {
@@ -26,14 +30,18 @@ void i18n
         auth: enAuth,
         timer: enTimer,
         projects: enProjects,
+        clients: enClients,
         analytics: enAnalytics,
+        settings: enSettings,
       },
       es: {
         common: esCommon,
         auth: esAuth,
         timer: esTimer,
         projects: esProjects,
+        clients: esClients,
         analytics: esAnalytics,
+        settings: esSettings,
       },
     },
     interpolation: { escapeValue: false },

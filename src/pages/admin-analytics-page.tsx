@@ -7,7 +7,7 @@ import type { DateRange } from "react-day-picker"
 import { Bar, BarChart, CartesianGrid, Cell, Pie, PieChart, XAxis, YAxis } from "recharts"
 
 import { analytics, chartColor } from "@/api/analytics"
-import { listProjects } from "@/api/projects"
+import { listProjects, projectLabel } from "@/api/projects"
 import { listUsers } from "@/api/users"
 import { Button } from "@/components/ui/button"
 import { Calendar } from "@/components/ui/calendar"
@@ -105,8 +105,8 @@ export function AdminAnalyticsPage() {
     queryFn: () => listUsers(100, 0),
   })
   const projectsQuery = useQuery({
-    queryKey: ["projects"],
-    queryFn: listProjects,
+    queryKey: ["projects", { includeArchived: true }],
+    queryFn: () => listProjects({ includeArchived: true }),
   })
 
   const users = usersQuery.data ?? []
@@ -163,13 +163,14 @@ export function AdminAnalyticsPage() {
     const config: ChartConfig = {}
     for (const [index, id] of projectOrder.entries()) {
       const project = projects.find((item) => item.id === id)
+      const archived = project?.archived_at ? ` (${t("archived")})` : ""
       config[`p${id}`] = {
-        label: project?.name ?? `Project #${id}`,
+        label: project ? `${projectLabel(project)}${archived}` : `Project #${id}`,
         color: chartColor(index),
       }
     }
     return config
-  }, [projectOrder, projects])
+  }, [projectOrder, projects, t])
 
   const userConfig = useMemo(() => {
     const config: ChartConfig = {}
@@ -239,7 +240,9 @@ export function AdminAnalyticsPage() {
           label={t("projects")}
           options={projects.map((project) => ({
             id: project.id,
-            label: project.name,
+            label: project.archived_at
+              ? `${projectLabel(project)} (${t("archived")})`
+              : projectLabel(project),
           }))}
           selected={projectSelection}
           onChange={setSelectedProjects}

@@ -16,7 +16,7 @@ import {
   setPendingActive,
   subscribePending,
 } from "@/api/pending"
-import { listProjects } from "@/api/projects"
+import { listProjects, projectLabel } from "@/api/projects"
 import {
   createEntry,
   deleteEntry,
@@ -89,7 +89,8 @@ function defaultRange(): DateRange {
 }
 
 function projectName(projects: Project[], id: number): string {
-  return projects.find((project) => project.id === id)?.name ?? String(id)
+  const project = projects.find((item) => item.id === id)
+  return project ? projectLabel(project) : String(id)
 }
 
 function fieldMessage(
@@ -220,7 +221,7 @@ function IntervalForm({
               <SelectContent>
                 {projects.map((project) => (
                   <SelectItem key={project.id} value={String(project.id)}>
-                    {project.name}
+                    {projectLabel(project)}
                   </SelectItem>
                 ))}
               </SelectContent>
@@ -311,8 +312,9 @@ function EntryComposer({ projects, user }: { projects: Project[]; user: User }) 
   const descriptionRef = useRef(description)
   const descriptionSave = useRef<Promise<void>>(Promise.resolve())
   const activeRef = useRef<TimeEntry | null>(null)
+  const selectable = projects.filter((project) => project.archived_at === null)
   const [manualDefaults] = useState<IntervalValues>(() => ({
-    project_id: projects[0].id,
+    project_id: selectable[0]?.id ?? 0,
     date: new Date(),
     start_time: "09:00",
     end_time: "10:00",
@@ -536,9 +538,9 @@ function EntryComposer({ projects, user }: { projects: Project[]; user: User }) 
                     <SelectValue placeholder={t("selectProject")} />
                   </SelectTrigger>
                   <SelectContent>
-                    {projects.map((project) => (
+                    {selectable.map((project) => (
                       <SelectItem key={project.id} value={String(project.id)}>
-                        {project.name}
+                        {projectLabel(project)}
                       </SelectItem>
                     ))}
                   </SelectContent>
@@ -582,7 +584,7 @@ function EntryComposer({ projects, user }: { projects: Project[]; user: User }) 
             </div>
           ) : null}
           <IntervalForm
-            projects={projects}
+            projects={selectable}
             values={manualDefaults}
             submitLabel={t("save")}
             formError={manualError}
@@ -773,7 +775,10 @@ function HistorySection({
           </DialogHeader>
           {editing ? (
             <IntervalForm
-              projects={projects}
+              projects={projects.filter(
+                (project) =>
+                  project.archived_at === null || project.id === editing.project_id,
+              )}
               values={{
                 project_id: editing.project_id,
                 date: new Date(editing.start_time),
@@ -857,8 +862,8 @@ export function TimeEntryPage() {
   const session = useSession()
   const user = session.status === "authenticated" ? session.user : null
   const projectsQuery = useQuery({
-    queryKey: ["projects"],
-    queryFn: listProjects,
+    queryKey: ["projects", { includeArchived: true }],
+    queryFn: () => listProjects({ includeArchived: true }),
   })
 
   if (!user) {
