@@ -822,15 +822,17 @@ function HistoryRow({
     entry.duration_seconds !== null
       ? formatDuration(entry.duration_seconds)
       : t("running")
+  const project = projectName(projects, entry.project_id)
+  const detail = `${formatClock(entry.start_time)}${entry.end_time ? ` – ${formatClock(entry.end_time)}` : ""} · ${duration}${entry.description ? ` · ${entry.description}` : ""}`
 
   return (
     <li className="flex items-start justify-between gap-2 overflow-hidden rounded-md border p-3">
       <div className="min-w-0 flex-1">
-        <div className="font-medium">{projectName(projects, entry.project_id)}</div>
-        <div className="text-sm break-words text-muted-foreground [overflow-wrap:anywhere]">
-          {formatClock(entry.start_time)}
-          {entry.end_time ? ` – ${formatClock(entry.end_time)}` : ""} · {duration}
-          {entry.description ? ` · ${entry.description}` : ""}
+        <div className="truncate font-medium" title={project}>
+          {project}
+        </div>
+        <div className="truncate text-sm text-muted-foreground" title={detail}>
+          {detail}
         </div>
       </div>
       <div className="flex shrink-0 items-center gap-2">
