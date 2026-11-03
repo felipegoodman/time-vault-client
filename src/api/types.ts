@@ -6,10 +6,22 @@ export interface User {
   is_admin: boolean
 }
 
+export interface Client {
+  id: number
+  name: string
+  description: string | null
+  archived_at: string | null
+  project_count: number
+}
+
 export interface Project {
   id: number
   name: string
   description: string | null
+  client_id: number
+  client_name: string
+  archived_at: string | null
+  has_time_entries: boolean
 }
 
 export interface TimeEntry {
@@ -28,8 +40,8 @@ export interface PendingTimeEntry extends TimeEntry {
 
 export interface HistoryResponse {
   items: TimeEntry[]
-  limit: number
-  offset: number
+  page: number
+  page_size: number
 }
 
 export interface AnalyticsRow {

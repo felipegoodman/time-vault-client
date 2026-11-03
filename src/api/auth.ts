@@ -22,3 +22,13 @@ export function login(body: {
     body: JSON.stringify(body),
   })
 }
+
+export function changePassword(body: {
+  current_password: string
+  new_password: string
+}): Promise<void> {
+  return request<void>("/api/v1/users/me/password", {
+    method: "POST",
+    body: JSON.stringify(body),
+  })
+}

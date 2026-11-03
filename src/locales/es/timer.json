@@ -35,6 +35,8 @@
   "dateRange": "Rango de fechas",
   "previous": "Anterior",
   "next": "Siguiente",
+  "pageSize": "Tamaño de página",
+  "pageSizeOption": "{{count}} por página",
   "emptyRange": "No hay registros en este rango de fechas.",
   "durationTooShort": "La duración debe ser de al menos un minuto.",
   "endBeforeStart": "La hora de fin debe ser posterior a la hora de inicio.",

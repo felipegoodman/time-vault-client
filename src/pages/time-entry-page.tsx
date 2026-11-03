@@ -16,7 +16,7 @@ import {
   setPendingActive,
   subscribePending,
 } from "@/api/pending"
-import { listProjects } from "@/api/projects"
+import { listProjects, projectLabel } from "@/api/projects"
 import {
   createEntry,
   deleteEntry,
@@ -77,7 +77,7 @@ import {
 } from "@/lib/time"
 import { cn } from "@/lib/utils"
 
-const HISTORY_LIMIT = 50
+const PAGE_SIZES = [10, 25, 50, 100]
 
 type EntryMode = "live" | "manual"
 
@@ -89,7 +89,8 @@ function defaultRange(): DateRange {
 }
 
 function projectName(projects: Project[], id: number): string {
-  return projects.find((project) => project.id === id)?.name ?? String(id)
+  const project = projects.find((item) => item.id === id)
+  return project ? projectLabel(project) : String(id)
 }
 
 function fieldMessage(
@@ -220,7 +221,7 @@ function IntervalForm({
               <SelectContent>
                 {projects.map((project) => (
                   <SelectItem key={project.id} value={String(project.id)}>
-                    {project.name}
+                    {projectLabel(project)}
                   </SelectItem>
                 ))}
               </SelectContent>
@@ -311,8 +312,9 @@ function EntryComposer({ projects, user }: { projects: Project[]; user: User }) 
   const descriptionRef = useRef(description)
   const descriptionSave = useRef<Promise<void>>(Promise.resolve())
   const activeRef = useRef<TimeEntry | null>(null)
+  const selectable = projects.filter((project) => project.archived_at === null)
   const [manualDefaults] = useState<IntervalValues>(() => ({
-    project_id: projects[0].id,
+    project_id: selectable[0]?.id ?? 0,
     date: new Date(),
     start_time: "09:00",
     end_time: "10:00",
@@ -536,9 +538,9 @@ function EntryComposer({ projects, user }: { projects: Project[]; user: User }) 
                     <SelectValue placeholder={t("selectProject")} />
                   </SelectTrigger>
                   <SelectContent>
-                    {projects.map((project) => (
+                    {selectable.map((project) => (
                       <SelectItem key={project.id} value={String(project.id)}>
-                        {project.name}
+                        {projectLabel(project)}
                       </SelectItem>
                     ))}
                   </SelectContent>
@@ -582,7 +584,7 @@ function EntryComposer({ projects, user }: { projects: Project[]; user: User }) 
             </div>
           ) : null}
           <IntervalForm
-            projects={projects}
+            projects={selectable}
             values={manualDefaults}
             submitLabel={t("save")}
             formError={manualError}
@@ -622,7 +624,8 @@ function HistorySection({
   const { t } = useTranslation("timer")
   const queryClient = useQueryClient()
   const [range, setRange] = useState<DateRange>(() => defaultRange())
-  const [offset, setOffset] = useState(0)
+  const [page, setPage] = useState(1)
+  const [pageSize, setPageSize] = useState(50)
   const [editing, setEditing] = useState<TimeEntry | null>(null)
   const [deleting, setDeleting] = useState<TimeEntry | null>(null)
   const [formError, setFormError] = useState<string>()
@@ -636,11 +639,11 @@ function HistorySection({
   const endDate = range.to ? toIsoDate(range.to) : startDate
 
   const historyQuery = useQuery({
-    queryKey: ["history", { start: startDate, end: endDate, offset }],
+    queryKey: ["history", { start: startDate, end: endDate, page, pageSize }],
     queryFn: () =>
       history({
-        limit: HISTORY_LIMIT,
-        offset,
+        page,
+        page_size: pageSize,
         start_date: startDate,
         end_date: endDate,
       }),
@@ -706,7 +709,7 @@ function HistorySection({
               selected={range}
               onSelect={(next) => {
                 setRange(next ?? defaultRange())
-                setOffset(0)
+                setPage(1)
               }}
               numberOfMonths={2}
             />
@@ -749,21 +752,39 @@ function HistorySection({
             </ul>
           </section>
         ))}
-        <div className="flex gap-2">
+        <div className="flex flex-wrap items-center gap-2">
           <Button
             variant="outline"
-            disabled={offset === 0}
-            onClick={() => setOffset((value) => Math.max(0, value - HISTORY_LIMIT))}
+            disabled={page === 1}
+            onClick={() => setPage((value) => Math.max(1, value - 1))}
           >
             {t("previous")}
           </Button>
           <Button
             variant="outline"
-            disabled={(historyQuery.data?.items.length ?? 0) !== HISTORY_LIMIT}
-            onClick={() => setOffset((value) => value + HISTORY_LIMIT)}
+            disabled={(historyQuery.data?.items.length ?? 0) !== pageSize}
+            onClick={() => setPage((value) => value + 1)}
           >
             {t("next")}
           </Button>
+          <Select
+            value={String(pageSize)}
+            onValueChange={(value) => {
+              setPageSize(Number(value))
+              setPage(1)
+            }}
+          >
+            <SelectTrigger className="w-40" aria-label={t("pageSize")}>
+              <SelectValue />
+            </SelectTrigger>
+            <SelectContent>
+              {PAGE_SIZES.map((size) => (
+                <SelectItem key={size} value={String(size)}>
+                  {t("pageSizeOption", { count: size })}
+                </SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
         </div>
       </CardContent>
       <Dialog open={Boolean(editing)} onOpenChange={(open) => !open && setEditing(null)}>
@@ -773,7 +794,10 @@ function HistorySection({
           </DialogHeader>
           {editing ? (
             <IntervalForm
-              projects={projects}
+              projects={projects.filter(
+                (project) =>
+                  project.archived_at === null || project.id === editing.project_id,
+              )}
               values={{
                 project_id: editing.project_id,
                 date: new Date(editing.start_time),
@@ -857,8 +881,8 @@ export function TimeEntryPage() {
   const session = useSession()
   const user = session.status === "authenticated" ? session.user : null
   const projectsQuery = useQuery({
-    queryKey: ["projects"],
-    queryFn: listProjects,
+    queryKey: ["projects", { includeArchived: true }],
+    queryFn: () => listProjects({ includeArchived: true }),
   })
 
   if (!user) {

@@ -8,8 +8,11 @@
   "english": "English",
   "spanish": "Spanish",
   "loading": "Loading",
-  "logout": "Log out",
+  "logout": "Sign out",
+  "settings": "Settings",
+  "navTime": "Time",
   "navProjects": "Projects",
+  "navClients": "Clients",
   "navAnalytics": "Analytics",
   "homePlaceholder": "Signed in as {{name}}. Time entry arrives in phase 03.",
   "adminPlaceholder": "This admin screen will be built in phase {{phase}}."

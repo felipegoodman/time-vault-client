@@ -40,16 +40,16 @@ export function stop(
 }
 
 export async function history(params: {
-  limit?: number
-  offset?: number
+  page?: number
+  page_size?: number
   start_date?: string
   end_date?: string
   user_id?: number
   project_id?: number
 }): Promise<HistoryResponse> {
   const search = new URLSearchParams()
-  if (params.limit !== undefined) search.set("limit", String(params.limit))
-  if (params.offset !== undefined) search.set("offset", String(params.offset))
+  if (params.page !== undefined) search.set("page", String(params.page))
+  if (params.page_size !== undefined) search.set("page_size", String(params.page_size))
   if (params.start_date) search.set("start_date", params.start_date)
   if (params.end_date) search.set("end_date", params.end_date)
   if (params.user_id !== undefined) search.set("user_id", String(params.user_id))
