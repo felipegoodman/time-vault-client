@@ -40,8 +40,8 @@ export interface PendingTimeEntry extends TimeEntry {
 
 export interface HistoryResponse {
   items: TimeEntry[]
-  limit: number
-  offset: number
+  page: number
+  page_size: number
 }
 
 export interface AnalyticsRow {
