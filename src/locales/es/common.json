@@ -13,6 +13,7 @@
   "navTime": "Tiempo",
   "navProjects": "Proyectos",
   "navClients": "Clientes",
+  "navReports": "Informes",
   "navAnalytics": "Analítica",
   "homePlaceholder": "Sesión iniciada como {{name}}. El registro de tiempo llega en la fase 03.",
   "adminPlaceholder": "Esta pantalla de administración se construirá en la fase {{phase}}."

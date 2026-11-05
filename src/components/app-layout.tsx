@@ -64,6 +64,9 @@ export function AppLayout() {
                 <NavLink to="/admin/clients" className={linkClass}>
                   {t("navClients")}
                 </NavLink>
+                <NavLink to="/admin/reports" className={linkClass}>
+                  {t("navReports")}
+                </NavLink>
                 <NavLink to="/admin/analytics" className={linkClass}>
                   {t("navAnalytics")}
                 </NavLink>

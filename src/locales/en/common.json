@@ -13,6 +13,7 @@
   "navTime": "Time",
   "navProjects": "Projects",
   "navClients": "Clients",
+  "navReports": "Reports",
   "navAnalytics": "Analytics",
   "homePlaceholder": "Signed in as {{name}}. Time entry arrives in phase 03.",
   "adminPlaceholder": "This admin screen will be built in phase {{phase}}."
