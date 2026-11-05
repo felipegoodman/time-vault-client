@@ -33,5 +33,8 @@
   "project": "Project",
   "date": "Date",
   "timeRange": "Time range",
-  "duration": "Duration"
+  "duration": "Duration",
+  "start": "Start",
+  "end": "End",
+  "exportCsv": "Export to CSV"
 }

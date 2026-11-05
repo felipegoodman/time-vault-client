@@ -1,7 +1,7 @@
 import { useQuery, useQueryClient } from "@tanstack/react-query"
 import { differenceInCalendarDays, format } from "date-fns"
 import { enUS, es } from "date-fns/locale"
-import { CalendarIcon } from "lucide-react"
+import { CalendarIcon, Download } from "lucide-react"
 import { useId, useMemo, useState } from "react"
 import type { DateRange } from "react-day-picker"
 import { useTranslation } from "react-i18next"
@@ -32,6 +32,7 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table"
+import { downloadCsv, reportToCsv } from "@/lib/report-csv"
 import {
   formatDecimalHours,
   formatReportDuration,
@@ -419,13 +420,39 @@ export function AdminReportsPage() {
 
           <div className="flex flex-wrap items-center justify-between gap-3">
             <h2 className="text-lg font-medium">{t("results")}</h2>
-            <div className="flex items-center gap-3">
-              <Switch
-                id="show-description"
-                checked={showDescription}
-                onCheckedChange={setShowDescription}
-              />
-              <Label htmlFor="show-description">{t("showDescription")}</Label>
+            <div className="flex flex-wrap items-center gap-3">
+              <div className="flex items-center gap-3">
+                <Switch
+                  id="show-description"
+                  checked={showDescription}
+                  onCheckedChange={setShowDescription}
+                />
+                <Label htmlFor="show-description">{t("showDescription")}</Label>
+              </div>
+              <Button
+                type="button"
+                variant="outline"
+                disabled={entries.length === 0}
+                onClick={() => {
+                  const csv = reportToCsv(
+                    entries,
+                    {
+                      description: t("description"),
+                      project: t("project"),
+                      date: t("date"),
+                      start: t("start"),
+                      end: t("end"),
+                      duration: t("duration"),
+                    },
+                    { includeDescription: showDescription },
+                  )
+                  const filename = `time-report-${localDayKey(applied.start)}-to-${localDayKey(applied.end)}.csv`
+                  downloadCsv(filename, csv)
+                }}
+              >
+                <Download />
+                {t("exportCsv")}
+              </Button>
             </div>
           </div>
           <div className="overflow-hidden rounded-xl ring-1 ring-foreground/10">
