@@ -303,7 +303,7 @@ export function AdminReportsPage() {
                 <SelectTrigger id={clientIdField} className="w-full">
                   <SelectValue />
                 </SelectTrigger>
-                <SelectContent position="popper">
+                <SelectContent>
                   <SelectItem value="all">{t("allClients")}</SelectItem>
                   {clients.map((client: Client) => (
                     <SelectItem key={client.id} value={String(client.id)}>
@@ -325,7 +325,7 @@ export function AdminReportsPage() {
                 <SelectTrigger id={projectIdField} className="w-full">
                   <SelectValue />
                 </SelectTrigger>
-                <SelectContent position="popper">
+                <SelectContent>
                   <SelectItem value="all">{t("allProjects")}</SelectItem>
                   {projectOptions.map((project: Project) => (
                     <SelectItem key={project.id} value={String(project.id)}>
