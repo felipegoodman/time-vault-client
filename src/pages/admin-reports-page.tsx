@@ -480,7 +480,7 @@ export function AdminReportsPage() {
                   entries.map((entry) => (
                     <TableRow key={entry.id}>
                       {showDescription ? (
-                        <TableCell className="max-w-sm whitespace-normal">
+                        <TableCell className="max-w-sm whitespace-pre-line">
                           {entry.description?.trim() ? (
                             entry.description
                           ) : (
