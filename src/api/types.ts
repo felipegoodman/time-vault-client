@@ -51,6 +51,16 @@ export interface AnalyticsRow {
   total_seconds: number
 }
 
+export interface ReportEntry {
+  id: number
+  description: string | null
+  project_name: string
+  client_name: string
+  start_time: string
+  end_time: string
+  duration_seconds: number
+}
+
 export interface TokenResponse {
   access_token: string
   token_type: string

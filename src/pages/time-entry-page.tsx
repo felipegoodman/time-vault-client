@@ -55,7 +55,7 @@ import {
   AlertDialogTitle,
 } from "@/components/ui/alert-dialog"
 import { Badge } from "@/components/ui/badge"
-import { Input } from "@/components/ui/input"
+import { Textarea } from "@/components/ui/textarea"
 import { Label } from "@/components/ui/label"
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover"
 import {
@@ -285,7 +285,11 @@ function IntervalForm({
       </div>
       <div className="space-y-2 md:col-span-2">
         <Label htmlFor={descriptionId}>{t("description")}</Label>
-        <Input id={descriptionId} {...form.register("description")} />
+        <Textarea
+          id={descriptionId}
+          className="max-h-40 resize-none"
+          {...form.register("description")}
+        />
       </div>
       {formError ? <p className="text-sm text-destructive md:col-span-2">{formError}</p> : null}
       <div className="md:col-span-2">
@@ -503,8 +507,9 @@ function EntryComposer({ projects, user }: { projects: Project[]; user: User }) 
               </div>
               <div className="space-y-2">
                 <Label htmlFor={descriptionId}>{t("description")}</Label>
-                <Input
+                <Textarea
                   id={descriptionId}
+                  className="max-h-40 resize-none"
                   value={description}
                   placeholder={t("descriptionPlaceholder")}
                   onChange={(event) => {

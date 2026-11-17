@@ -9,6 +9,7 @@ import {
 import { AdminAnalyticsPage } from "@/pages/admin-analytics-page"
 import { AdminClientsPage } from "@/pages/admin-clients-page"
 import { AdminProjectsPage } from "@/pages/admin-projects-page"
+import { AdminReportsPage } from "@/pages/admin-reports-page"
 import { CatchAll } from "@/pages/catch-all"
 import { LoginPage } from "@/pages/login-page"
 import { RegisterPage } from "@/pages/register-page"
@@ -32,6 +33,7 @@ export default function App() {
               element={<AdminProjectsPage />}
             />
             <Route path="/admin/clients" element={<AdminClientsPage />} />
+            <Route path="/admin/reports" element={<AdminReportsPage />} />
             <Route
               path="/admin/analytics"
               element={<AdminAnalyticsPage />}
