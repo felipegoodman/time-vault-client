@@ -459,7 +459,9 @@ export function AdminReportsPage() {
             <Table>
               <TableHeader>
                 <TableRow>
-                  {showDescription ? <TableHead>{t("description")}</TableHead> : null}
+                  {showDescription ? (
+                    <TableHead className="w-full">{t("description")}</TableHead>
+                  ) : null}
                   <TableHead>{t("project")}</TableHead>
                   <TableHead>{t("date")}</TableHead>
                   <TableHead>{t("timeRange")}</TableHead>
@@ -480,9 +482,9 @@ export function AdminReportsPage() {
                   entries.map((entry) => (
                     <TableRow key={entry.id}>
                       {showDescription ? (
-                        <TableCell className="max-w-sm whitespace-pre-line">
+                        <TableCell className="max-w-0">
                           {entry.description?.trim() ? (
-                            entry.description
+                            <div className="truncate">{entry.description}</div>
                           ) : (
                             <span className="text-muted-foreground">{t("noDescription")}</span>
                           )}

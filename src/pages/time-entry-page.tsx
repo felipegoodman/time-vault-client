@@ -1,7 +1,15 @@
 import { zodResolver } from "@hookform/resolvers/zod"
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
-import { CalendarIcon, Play, Square } from "lucide-react"
-import { useEffect, useId, useMemo, useRef, useState, useSyncExternalStore } from "react"
+import { CalendarIcon, Ellipsis, Play, Square } from "lucide-react"
+import {
+  useEffect,
+  useId,
+  useLayoutEffect,
+  useMemo,
+  useRef,
+  useState,
+  useSyncExternalStore,
+} from "react"
 import { Controller, useForm } from "react-hook-form"
 import { useTranslation } from "react-i18next"
 import { Link } from "react-router"
@@ -55,6 +63,12 @@ import {
   AlertDialogTitle,
 } from "@/components/ui/alert-dialog"
 import { Badge } from "@/components/ui/badge"
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu"
 import { Textarea } from "@/components/ui/textarea"
 import { Label } from "@/components/ui/label"
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover"
@@ -834,6 +848,29 @@ function HistorySection({
   )
 }
 
+function useOverflowing(text: string) {
+  const ref = useRef<HTMLDivElement>(null)
+  const [overflowing, setOverflowing] = useState(false)
+
+  useLayoutEffect(() => {
+    const element = ref.current
+    if (!element) return
+
+    const measure = () => {
+      setOverflowing(
+        element.clientWidth > 0 && element.scrollWidth > element.clientWidth + 1,
+      )
+    }
+
+    measure()
+    const observer = new ResizeObserver(measure)
+    observer.observe(element)
+    return () => observer.disconnect()
+  }, [text])
+
+  return { ref, overflowing }
+}
+
 function HistoryRow({
   entry,
   projects,
@@ -846,37 +883,81 @@ function HistoryRow({
   onDelete: (entry: TimeEntry) => void
 }) {
   const { t } = useTranslation("timer")
+  const [textOpen, setTextOpen] = useState(false)
   const stopped = entry.end_time !== null
   const duration =
     entry.duration_seconds !== null
       ? formatDuration(entry.duration_seconds)
       : t("running")
   const project = projectName(projects, entry.project_id)
-  const detail = `${formatClock(entry.start_time)}${entry.end_time ? ` – ${formatClock(entry.end_time)}` : ""} · ${duration}${entry.description ? ` · ${entry.description}` : ""}`
+  const description = entry.description?.trim() ?? ""
+  const detail = `${formatClock(entry.start_time)}${entry.end_time ? ` – ${formatClock(entry.end_time)}` : ""} · ${duration}${description ? ` · ${description}` : ""}`
+  const projectLine = useOverflowing(project)
+  const detailLine = useOverflowing(detail)
+  const showFullText = projectLine.overflowing || detailLine.overflowing
+  const hasActions = showFullText || stopped
 
   return (
-    <li className="flex items-start justify-between gap-2 overflow-hidden rounded-md border p-3">
+    <li className="flex items-center justify-between gap-2 overflow-hidden rounded-md border p-3">
       <div className="min-w-0 flex-1">
-        <div className="truncate font-medium" title={project}>
+        <div ref={projectLine.ref} className="truncate font-medium">
           {project}
         </div>
-        <div className="truncate text-sm text-muted-foreground" title={detail}>
+        <div ref={detailLine.ref} className="truncate text-sm text-muted-foreground">
           {detail}
         </div>
       </div>
       <div className="flex shrink-0 items-center gap-2">
         {isPendingEntry(entry) ? <Badge>{t("notSynced")}</Badge> : null}
-        {stopped ? (
-          <>
-            <Button variant="outline" size="sm" onClick={() => onEdit(entry)}>
-              {t("edit")}
-            </Button>
-            <Button variant="destructive" size="sm" onClick={() => onDelete(entry)}>
-              {t("delete")}
-            </Button>
-          </>
+        {hasActions ? (
+          <DropdownMenu>
+            <DropdownMenuTrigger asChild>
+              <Button variant="ghost" size="icon-sm" aria-label={t("actions")}>
+                <Ellipsis />
+              </Button>
+            </DropdownMenuTrigger>
+            <DropdownMenuContent align="end">
+              {showFullText ? (
+                <DropdownMenuItem onSelect={() => setTextOpen(true)}>
+                  {t("viewText")}
+                </DropdownMenuItem>
+              ) : null}
+              {stopped ? (
+                <>
+                  <DropdownMenuItem onSelect={() => onEdit(entry)}>
+                    {t("edit")}
+                  </DropdownMenuItem>
+                  <DropdownMenuItem
+                    variant="destructive"
+                    onSelect={() => onDelete(entry)}
+                  >
+                    {t("delete")}
+                  </DropdownMenuItem>
+                </>
+              ) : null}
+            </DropdownMenuContent>
+          </DropdownMenu>
         ) : null}
       </div>
+      <Dialog open={textOpen} onOpenChange={setTextOpen}>
+        <DialogContent className="sm:max-w-lg">
+          <DialogHeader>
+            <DialogTitle>{t("entryTextTitle")}</DialogTitle>
+          </DialogHeader>
+          <div className="max-h-[60vh] space-y-3 overflow-y-auto">
+            <div className="space-y-1">
+              <p className="text-xs text-muted-foreground">{t("project")}</p>
+              <p className="break-words">{project}</p>
+            </div>
+            <div className="space-y-1">
+              <p className="text-xs text-muted-foreground">{t("description")}</p>
+              <p className="break-words whitespace-pre-wrap">
+                {description || t("noDescription")}
+              </p>
+            </div>
+          </div>
+        </DialogContent>
+      </Dialog>
     </li>
   )
 }
