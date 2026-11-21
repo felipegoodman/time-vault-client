@@ -1,7 +1,15 @@
 import { zodResolver } from "@hookform/resolvers/zod"
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
 import { CalendarIcon, Play, Square } from "lucide-react"
-import { useEffect, useId, useMemo, useRef, useState, useSyncExternalStore } from "react"
+import {
+  useEffect,
+  useId,
+  useLayoutEffect,
+  useMemo,
+  useRef,
+  useState,
+  useSyncExternalStore,
+} from "react"
 import { Controller, useForm } from "react-hook-form"
 import { useTranslation } from "react-i18next"
 import { Link } from "react-router"
@@ -834,6 +842,29 @@ function HistorySection({
   )
 }
 
+function useOverflowing(text: string) {
+  const ref = useRef<HTMLDivElement>(null)
+  const [overflowing, setOverflowing] = useState(false)
+
+  useLayoutEffect(() => {
+    const element = ref.current
+    if (!element) return
+
+    const measure = () => {
+      setOverflowing(
+        element.clientWidth > 0 && element.scrollWidth > element.clientWidth + 1,
+      )
+    }
+
+    measure()
+    const observer = new ResizeObserver(measure)
+    observer.observe(element)
+    return () => observer.disconnect()
+  }, [text])
+
+  return { ref, overflowing }
+}
+
 function HistoryRow({
   entry,
   projects,
@@ -846,26 +877,36 @@ function HistoryRow({
   onDelete: (entry: TimeEntry) => void
 }) {
   const { t } = useTranslation("timer")
+  const [textOpen, setTextOpen] = useState(false)
   const stopped = entry.end_time !== null
   const duration =
     entry.duration_seconds !== null
       ? formatDuration(entry.duration_seconds)
       : t("running")
   const project = projectName(projects, entry.project_id)
-  const detail = `${formatClock(entry.start_time)}${entry.end_time ? ` – ${formatClock(entry.end_time)}` : ""} · ${duration}${entry.description ? ` · ${entry.description}` : ""}`
+  const description = entry.description?.trim() ?? ""
+  const detail = `${formatClock(entry.start_time)}${entry.end_time ? ` – ${formatClock(entry.end_time)}` : ""} · ${duration}${description ? ` · ${description}` : ""}`
+  const projectLine = useOverflowing(project)
+  const detailLine = useOverflowing(detail)
+  const showFullText = projectLine.overflowing || detailLine.overflowing
 
   return (
     <li className="flex items-start justify-between gap-2 overflow-hidden rounded-md border p-3">
       <div className="min-w-0 flex-1">
-        <div className="truncate font-medium" title={project}>
+        <div ref={projectLine.ref} className="truncate font-medium">
           {project}
         </div>
-        <div className="truncate text-sm text-muted-foreground" title={detail}>
+        <div ref={detailLine.ref} className="truncate text-sm text-muted-foreground">
           {detail}
         </div>
       </div>
       <div className="flex shrink-0 items-center gap-2">
         {isPendingEntry(entry) ? <Badge>{t("notSynced")}</Badge> : null}
+        {showFullText ? (
+          <Button variant="outline" size="sm" onClick={() => setTextOpen(true)}>
+            {t("viewText")}
+          </Button>
+        ) : null}
         {stopped ? (
           <>
             <Button variant="outline" size="sm" onClick={() => onEdit(entry)}>
@@ -877,6 +918,25 @@ function HistoryRow({
           </>
         ) : null}
       </div>
+      <Dialog open={textOpen} onOpenChange={setTextOpen}>
+        <DialogContent className="sm:max-w-lg">
+          <DialogHeader>
+            <DialogTitle>{t("entryTextTitle")}</DialogTitle>
+          </DialogHeader>
+          <div className="max-h-[60vh] space-y-3 overflow-y-auto">
+            <div className="space-y-1">
+              <p className="text-xs text-muted-foreground">{t("project")}</p>
+              <p className="break-words">{project}</p>
+            </div>
+            <div className="space-y-1">
+              <p className="text-xs text-muted-foreground">{t("description")}</p>
+              <p className="break-words whitespace-pre-wrap">
+                {description || t("noDescription")}
+              </p>
+            </div>
+          </div>
+        </DialogContent>
+      </Dialog>
     </li>
   )
 }
