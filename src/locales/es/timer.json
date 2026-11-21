@@ -20,6 +20,7 @@
   "description": "Descripción",
   "noDescription": "Sin descripción",
   "viewText": "Ver texto",
+  "actions": "Acciones",
   "entryTextTitle": "Texto del registro",
   "descriptionHint": "Opcional. Puedes cambiarla hasta detener el temporizador.",
   "descriptionPlaceholder": "¿En qué estás trabajando?",

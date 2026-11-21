@@ -1,6 +1,6 @@
 import { zodResolver } from "@hookform/resolvers/zod"
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
-import { CalendarIcon, Play, Square } from "lucide-react"
+import { CalendarIcon, Ellipsis, Play, Square } from "lucide-react"
 import {
   useEffect,
   useId,
@@ -63,6 +63,12 @@ import {
   AlertDialogTitle,
 } from "@/components/ui/alert-dialog"
 import { Badge } from "@/components/ui/badge"
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu"
 import { Textarea } from "@/components/ui/textarea"
 import { Label } from "@/components/ui/label"
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover"
@@ -889,9 +895,10 @@ function HistoryRow({
   const projectLine = useOverflowing(project)
   const detailLine = useOverflowing(detail)
   const showFullText = projectLine.overflowing || detailLine.overflowing
+  const hasActions = showFullText || stopped
 
   return (
-    <li className="flex items-start justify-between gap-2 overflow-hidden rounded-md border p-3">
+    <li className="flex items-center justify-between gap-2 overflow-hidden rounded-md border p-3">
       <div className="min-w-0 flex-1">
         <div ref={projectLine.ref} className="truncate font-medium">
           {project}
@@ -902,20 +909,34 @@ function HistoryRow({
       </div>
       <div className="flex shrink-0 items-center gap-2">
         {isPendingEntry(entry) ? <Badge>{t("notSynced")}</Badge> : null}
-        {showFullText ? (
-          <Button variant="outline" size="sm" onClick={() => setTextOpen(true)}>
-            {t("viewText")}
-          </Button>
-        ) : null}
-        {stopped ? (
-          <>
-            <Button variant="outline" size="sm" onClick={() => onEdit(entry)}>
-              {t("edit")}
-            </Button>
-            <Button variant="destructive" size="sm" onClick={() => onDelete(entry)}>
-              {t("delete")}
-            </Button>
-          </>
+        {hasActions ? (
+          <DropdownMenu>
+            <DropdownMenuTrigger asChild>
+              <Button variant="ghost" size="icon-sm" aria-label={t("actions")}>
+                <Ellipsis />
+              </Button>
+            </DropdownMenuTrigger>
+            <DropdownMenuContent align="end">
+              {showFullText ? (
+                <DropdownMenuItem onSelect={() => setTextOpen(true)}>
+                  {t("viewText")}
+                </DropdownMenuItem>
+              ) : null}
+              {stopped ? (
+                <>
+                  <DropdownMenuItem onSelect={() => onEdit(entry)}>
+                    {t("edit")}
+                  </DropdownMenuItem>
+                  <DropdownMenuItem
+                    variant="destructive"
+                    onSelect={() => onDelete(entry)}
+                  >
+                    {t("delete")}
+                  </DropdownMenuItem>
+                </>
+              ) : null}
+            </DropdownMenuContent>
+          </DropdownMenu>
         ) : null}
       </div>
       <Dialog open={textOpen} onOpenChange={setTextOpen}>

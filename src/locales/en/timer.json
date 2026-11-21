@@ -20,6 +20,7 @@
   "description": "Description",
   "noDescription": "No description",
   "viewText": "View text",
+  "actions": "Actions",
   "entryTextTitle": "Entry text",
   "descriptionHint": "Optional. You can change this until you stop the timer.",
   "descriptionPlaceholder": "What are you working on?",
