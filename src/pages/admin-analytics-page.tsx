@@ -1,16 +1,15 @@
 import { useQuery } from "@tanstack/react-query"
 import { eachDayOfInterval, parseISO } from "date-fns"
-import { CalendarIcon } from "lucide-react"
 import { useMemo, useState } from "react"
+import { enUS, es } from "date-fns/locale"
 import { useTranslation } from "react-i18next"
-import type { DateRange } from "react-day-picker"
 import { Bar, BarChart, CartesianGrid, Cell, Pie, PieChart, XAxis, YAxis } from "recharts"
 
 import { analytics, chartColor } from "@/api/analytics"
 import { listProjects, projectLabel } from "@/api/projects"
 import { listUsers } from "@/api/users"
+import { DateRangeFields } from "@/components/date-range-fields"
 import { Button } from "@/components/ui/button"
-import { Calendar } from "@/components/ui/calendar"
 import {
   Card,
   CardContent,
@@ -27,13 +26,18 @@ import {
 } from "@/components/ui/chart"
 import { Checkbox } from "@/components/ui/checkbox"
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover"
+import {
+  normalizeLocalDateRange,
+  startOfLocalToday,
+  type LocalDateRange,
+} from "@/lib/date-range"
 import { toIsoDate } from "@/lib/time"
 
-function last30Days(): DateRange {
-  const to = new Date()
-  const from = new Date()
+function last30Days(): LocalDateRange {
+  const to = startOfLocalToday()
+  const from = new Date(to)
   from.setDate(to.getDate() - 29)
-  return { from, to }
+  return normalizeLocalDateRange(from, to)
 }
 
 function MultiSelect({
@@ -95,8 +99,10 @@ function normalizeIds(selected: number[], allIds: number[]): number[] | null {
 }
 
 export function AdminAnalyticsPage() {
-  const { t } = useTranslation("analytics")
-  const [range, setRange] = useState<DateRange>(() => last30Days())
+  const { t, i18n } = useTranslation("analytics")
+  const { t: tc } = useTranslation("common")
+  const dateLocale = i18n.language.startsWith("es") ? es : enUS
+  const [range, setRange] = useState<LocalDateRange>(() => last30Days())
   const [selectedUsers, setSelectedUsers] = useState<number[] | null>(null)
   const [selectedProjects, setSelectedProjects] = useState<number[] | null>(null)
 
@@ -117,8 +123,8 @@ export function AdminAnalyticsPage() {
   const projectSelection = selectedProjects ?? projectIds
   const normalizedUsers = normalizeIds(userSelection, userIds)
   const normalizedProjects = normalizeIds(projectSelection, projectIds)
-  const start = range.from ? toIsoDate(range.from) : undefined
-  const end = range.to ? toIsoDate(range.to) : start
+  const start = toIsoDate(range.from)
+  const end = toIsoDate(range.to)
   const canQuery =
     Boolean(start && end) &&
     normalizedUsers !== null &&
@@ -247,27 +253,17 @@ export function AdminAnalyticsPage() {
           selected={projectSelection}
           onChange={setSelectedProjects}
         />
-        <Popover>
-          <PopoverTrigger asChild>
-            <Button variant="outline">
-              <CalendarIcon />
-              {start && end ? `${start} – ${end}` : t("dateRange")}
-            </Button>
-          </PopoverTrigger>
-          <PopoverContent className="w-auto p-0" align="start">
-            <Calendar
-              mode="range"
-              selected={range}
-              onSelect={(next) => {
-                if (next?.from && next.to && next.to < next.from) {
-                  return
-                }
-                setRange(next ?? last30Days())
-              }}
-              numberOfMonths={2}
-            />
-          </PopoverContent>
-        </Popover>
+        <DateRangeFields
+          value={range}
+          onChange={setRange}
+          locale={dateLocale}
+          i18nLanguage={i18n.language}
+          startLabel={tc("startDate")}
+          endLabel={tc("endDate")}
+          startAriaLabel={tc("startDate")}
+          endAriaLabel={tc("endDate")}
+          align="start"
+        />
       </div>
       {analyticsQuery.isPending && canQuery ? (
         <div className="grid gap-4 md:grid-cols-2">

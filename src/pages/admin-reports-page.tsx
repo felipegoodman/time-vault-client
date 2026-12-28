@@ -1,20 +1,18 @@
 import { useQuery, useQueryClient } from "@tanstack/react-query"
 import { differenceInCalendarDays, format } from "date-fns"
 import { enUS, es } from "date-fns/locale"
-import { CalendarIcon, Download } from "lucide-react"
+import { Download } from "lucide-react"
 import { useId, useMemo, useState } from "react"
-import type { DateRange } from "react-day-picker"
 import { useTranslation } from "react-i18next"
 
 import { listClients } from "@/api/clients"
 import { listProjects } from "@/api/projects"
 import { fetchTimeReport, type TimeReportQuery } from "@/api/reports"
 import type { Client, Project, ReportEntry } from "@/api/types"
+import { DateRangeFields } from "@/components/date-range-fields"
 import { Button } from "@/components/ui/button"
-import { Calendar } from "@/components/ui/calendar"
 import { Card, CardContent } from "@/components/ui/card"
 import { Label } from "@/components/ui/label"
-import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover"
 import {
   Select,
   SelectContent,
@@ -32,6 +30,11 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table"
+import {
+  normalizeLocalDateRange,
+  startOfLocalToday,
+  type LocalDateRange,
+} from "@/lib/date-range"
 import { downloadCsv, reportToCsv } from "@/lib/report-csv"
 import {
   formatDecimalHours,
@@ -43,15 +46,14 @@ import { cn } from "@/lib/utils"
 
 const MAX_RANGE_DAYS = 366
 
-function currentMonth(): DateRange {
-  const to = new Date()
+function currentMonth(): LocalDateRange {
+  const to = startOfLocalToday()
   const from = new Date(to.getFullYear(), to.getMonth(), 1)
-  return { from, to }
+  return normalizeLocalDateRange(from, to)
 }
 
-function spanOf(range: DateRange): { from: Date; to: Date } | null {
-  if (!range.from) return null
-  return { from: range.from, to: range.to ?? range.from }
+function spanOf(range: LocalDateRange): { from: Date; to: Date } {
+  return { from: range.from, to: range.to }
 }
 
 function boundsOf(span: { from: Date; to: Date }): Pick<TimeReportQuery, "start" | "end"> {
@@ -134,13 +136,15 @@ function MetricCard({
 
 export function AdminReportsPage() {
   const { t, i18n } = useTranslation("reports")
+  const { t: tc } = useTranslation("common")
   const queryClient = useQueryClient()
   const dateLocale = i18n.language.startsWith("es") ? es : enUS
-  const dateId = useId()
+  const startDateId = useId()
+  const endDateId = useId()
   const clientIdField = useId()
   const projectIdField = useId()
 
-  const [range, setRange] = useState<DateRange>(currentMonth)
+  const [range, setRange] = useState<LocalDateRange>(currentMonth)
   const [clientId, setClientId] = useState<number | null>(null)
   const [projectId, setProjectId] = useState<number | null>(null)
   const [showDescription, setShowDescription] = useState(true)
@@ -212,17 +216,6 @@ export function AdminReportsPage() {
     [entries],
   )
 
-  function formatDay(date: Date): string {
-    return format(date, "MMM d, yyyy", { locale: dateLocale })
-  }
-
-  function rangeLabel(): string {
-    if (!span) return t("selectDates")
-    const startLabel = formatDay(span.from)
-    const endLabel = formatDay(span.to)
-    return startLabel === endLabel ? startLabel : `${startLabel} – ${endLabel}`
-  }
-
   function scopeLabel(): string {
     if (!applied) return ""
     const startLabel = format(new Date(applied.start), "MMM d, yyyy", { locale: dateLocale })
@@ -258,32 +251,23 @@ export function AdminReportsPage() {
       <Card>
         <CardContent className="space-y-4">
           <div className="space-y-2">
-            <Label htmlFor={dateId}>{t("dateRange")}</Label>
-            <Popover>
-              <PopoverTrigger asChild>
-                <Button
-                  id={dateId}
-                  type="button"
-                  variant="outline"
-                  className="h-11 w-full justify-start px-3 text-base font-normal"
-                >
-                  <CalendarIcon />
-                  {rangeLabel()}
-                </Button>
-              </PopoverTrigger>
-              <PopoverContent className="w-auto p-0" align="start">
-                <Calendar
-                  mode="range"
-                  selected={range}
-                  onSelect={(next) => {
-                    if (!next?.from) return
-                    if (next.to && next.to < next.from) return
-                    setRange(next)
-                  }}
-                  numberOfMonths={2}
-                />
-              </PopoverContent>
-            </Popover>
+            <Label>{t("dateRange")}</Label>
+            <DateRangeFields
+              value={range}
+              onChange={setRange}
+              locale={dateLocale}
+              i18nLanguage={i18n.language}
+              startLabel={tc("startDate")}
+              endLabel={tc("endDate")}
+              startAriaLabel={tc("startDate")}
+              endAriaLabel={tc("endDate")}
+              startId={startDateId}
+              endId={endDateId}
+              showFieldLabels
+              labelFormat="medium"
+              startTriggerClassName="h-11 px-3 text-base"
+              endTriggerClassName="h-11 px-3 text-base"
+            />
             <p className="text-sm text-muted-foreground">{t("dateRangeHint")}</p>
             {rangeTooLong ? (
               <p className="text-sm text-destructive">{t("rangeTooLong")}</p>

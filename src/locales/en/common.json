@@ -16,5 +16,7 @@
   "navReports": "Reports",
   "navAnalytics": "Analytics",
   "homePlaceholder": "Signed in as {{name}}. Time entry arrives in phase 03.",
-  "adminPlaceholder": "This admin screen will be built in phase {{phase}}."
+  "adminPlaceholder": "This admin screen will be built in phase {{phase}}.",
+  "startDate": "From",
+  "endDate": "To"
 }

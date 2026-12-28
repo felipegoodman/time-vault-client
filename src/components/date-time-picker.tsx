@@ -1,10 +1,13 @@
-import { CalendarIcon, Clock } from "lucide-react"
+import { Clock } from "lucide-react"
+import { enUS, es } from "date-fns/locale"
 import { useState } from "react"
+import { useTranslation } from "react-i18next"
 
+import { SingleDatePicker } from "@/components/single-date-picker"
 import { Button } from "@/components/ui/button"
-import { Calendar } from "@/components/ui/calendar"
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover"
-import { isFutureLocalDay, pad, toIsoDate } from "@/lib/time"
+import { startOfLocalToday } from "@/lib/date-range"
+import { pad } from "@/lib/time"
 import { cn } from "@/lib/utils"
 
 const hours = Array.from({ length: 24 }, (_, hour) => pad(hour))
@@ -19,34 +22,21 @@ export function DatePickerField({
   value: Date
   onChange: (value: Date) => void
 }) {
-  const [open, setOpen] = useState(false)
+  const { i18n } = useTranslation()
+  const dateLocale = i18n.language.startsWith("es") ? es : enUS
 
   return (
-    <Popover open={open} onOpenChange={setOpen}>
-      <PopoverTrigger asChild>
-        <Button
-          id={id}
-          type="button"
-          variant="outline"
-          className="w-full justify-start font-normal"
-        >
-          <CalendarIcon />
-          {toIsoDate(value)}
-        </Button>
-      </PopoverTrigger>
-      <PopoverContent className="w-auto p-0" align="start">
-        <Calendar
-          mode="single"
-          selected={value}
-          onSelect={(day) => {
-            if (!day) return
-            onChange(day)
-            setOpen(false)
-          }}
-          disabled={(day) => isFutureLocalDay(day)}
-        />
-      </PopoverContent>
-    </Popover>
+    <SingleDatePicker
+      value={value}
+      onChange={onChange}
+      locale={dateLocale}
+      i18nLanguage={i18n.language}
+      ariaLabel="Date"
+      triggerId={id}
+      labelFormat="iso"
+      triggerClassName="w-full"
+      maxDate={startOfLocalToday()}
+    />
   )
 }
 

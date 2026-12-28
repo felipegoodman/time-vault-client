@@ -1,0 +1,137 @@
+import { format, type Locale } from "date-fns"
+import { CalendarIcon } from "lucide-react"
+import { useState, type ReactNode } from "react"
+import type { DateValue } from "react-aria-components"
+import { I18nProvider } from "react-aria-components"
+
+import { Button } from "@/components/ui/button"
+import { Calendar } from "@/components/ui/calendar"
+import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover"
+import {
+  calendarDateToDate,
+  dateToCalendarDate,
+  dateValueToDate,
+} from "@/lib/calendar-bridge"
+import {
+  datePickerNavStart,
+  isAfterLocalDay,
+  isBeforeLocalDay,
+  startOfLocalToday,
+} from "@/lib/date-range"
+import { isFutureLocalDay, toIsoDate } from "@/lib/time"
+import { cn } from "@/lib/utils"
+
+export type DateLabelFormat = "iso" | "medium"
+
+type SingleDatePickerProps = {
+  value: Date
+  onChange: (value: Date) => void
+  locale: Locale
+  i18nLanguage: string
+  /** Visible label above the trigger; omit in compact toolbars. */
+  label?: string
+  ariaLabel: string
+  triggerId?: string
+  triggerClassName?: string
+  align?: "start" | "center" | "end"
+  labelFormat?: DateLabelFormat
+  minDate?: Date
+  maxDate?: Date
+}
+
+function formatDateLabel(
+  date: Date,
+  locale: Locale,
+  labelFormat: DateLabelFormat,
+): string {
+  if (labelFormat === "iso") return toIsoDate(date)
+  return format(date, "MMM d, yyyy", { locale })
+}
+
+export function SingleDatePicker({
+  value,
+  onChange,
+  locale,
+  i18nLanguage,
+  label,
+  ariaLabel,
+  triggerId,
+  triggerClassName,
+  align = "start",
+  labelFormat = "iso",
+  minDate,
+  maxDate,
+}: SingleDatePickerProps) {
+  const [open, setOpen] = useState(false)
+  const today = startOfLocalToday()
+  const navStart = datePickerNavStart()
+  const min = minDate ?? navStart
+  const max = maxDate ?? today
+
+  const minValue = dateToCalendarDate(min)
+  const maxValue = dateToCalendarDate(max > today ? today : max)
+
+  function isUnavailable(date: DateValue) {
+    const local = dateValueToDate(date)
+    return (
+      isFutureLocalDay(local) ||
+      isBeforeLocalDay(local, min) ||
+      isAfterLocalDay(local, max)
+    )
+  }
+
+  return (
+    <OptionalField label={label}>
+      <Popover open={open} onOpenChange={setOpen}>
+        <PopoverTrigger asChild>
+          <Button
+            id={triggerId}
+            type="button"
+            variant="outline"
+            aria-label={ariaLabel}
+            className={cn(
+              "justify-start gap-1.5 px-2.5 font-normal",
+              triggerClassName,
+            )}
+          >
+            <CalendarIcon />
+            {formatDateLabel(value, locale, labelFormat)}
+          </Button>
+        </PopoverTrigger>
+        <PopoverContent className="w-auto p-0" align={align}>
+          <I18nProvider locale={i18nLanguage}>
+            <Calendar
+              aria-label={ariaLabel}
+              captionLayout="dropdown"
+              className="rounded-lg border"
+              value={dateToCalendarDate(value)}
+              minValue={minValue}
+              maxValue={maxValue}
+              isDateUnavailable={isUnavailable}
+              onChange={(next) => {
+                onChange(calendarDateToDate(next))
+                setOpen(false)
+              }}
+            />
+          </I18nProvider>
+        </PopoverContent>
+      </Popover>
+    </OptionalField>
+  )
+}
+
+function OptionalField({
+  label,
+  children,
+}: {
+  label?: string
+  children: ReactNode
+}) {
+  if (!label) return <>{children}</>
+  return (
+    <div className="flex flex-col gap-2">
+      <span className="text-sm font-medium leading-none">{label}</span>
+      {children}
+    </div>
+  )
+}

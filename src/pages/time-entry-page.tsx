@@ -1,6 +1,7 @@
 import { zodResolver } from "@hookform/resolvers/zod"
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
-import { CalendarIcon, Ellipsis, Play, Square } from "lucide-react"
+import { Ellipsis, Play, Square } from "lucide-react"
+import { enUS, es } from "date-fns/locale"
 import {
   useEffect,
   useId,
@@ -13,7 +14,6 @@ import {
 import { Controller, useForm } from "react-hook-form"
 import { useTranslation } from "react-i18next"
 import { Link } from "react-router"
-import type { DateRange } from "react-day-picker"
 import { toast } from "sonner"
 
 import { ApiError, apiGapsEnabled } from "@/api/http"
@@ -37,9 +37,9 @@ import {
   type EntryWrite,
 } from "@/api/track"
 import type { Project, TimeEntry, User } from "@/api/types"
+import { DateRangeFields } from "@/components/date-range-fields"
 import { DatePickerField, TimePickerField } from "@/components/date-time-picker"
 import { Button } from "@/components/ui/button"
-import { Calendar } from "@/components/ui/calendar"
 import {
   Card,
   CardContent,
@@ -71,7 +71,6 @@ import {
 } from "@/components/ui/dropdown-menu"
 import { Textarea } from "@/components/ui/textarea"
 import { Label } from "@/components/ui/label"
-import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover"
 import {
   Select,
   SelectContent,
@@ -81,6 +80,11 @@ import {
 } from "@/components/ui/select"
 import { useSession } from "@/hooks/use-session"
 import { intervalSchema, type IntervalValues } from "@/lib/entry-schema"
+import {
+  normalizeLocalDateRange,
+  startOfLocalToday,
+  type LocalDateRange,
+} from "@/lib/date-range"
 import {
   combineLocalIso,
   formatClock,
@@ -95,11 +99,11 @@ const PAGE_SIZES = [10, 25, 50, 100]
 
 type EntryMode = "live" | "manual"
 
-function defaultRange(): DateRange {
-  const to = new Date()
-  const from = new Date()
+function defaultRange(): LocalDateRange {
+  const to = startOfLocalToday()
+  const from = new Date(to)
   from.setDate(to.getDate() - 13)
-  return { from, to }
+  return normalizeLocalDateRange(from, to)
 }
 
 function projectName(projects: Project[], id: number): string {
@@ -640,9 +644,11 @@ function HistorySection({
   projects: Project[]
   user: User
 }) {
-  const { t } = useTranslation("timer")
+  const { t, i18n } = useTranslation("timer")
+  const { t: tc } = useTranslation("common")
+  const dateLocale = i18n.language.startsWith("es") ? es : enUS
   const queryClient = useQueryClient()
-  const [range, setRange] = useState<DateRange>(() => defaultRange())
+  const [range, setRange] = useState<LocalDateRange>(() => defaultRange())
   const [page, setPage] = useState(1)
   const [pageSize, setPageSize] = useState(50)
   const [editing, setEditing] = useState<TimeEntry | null>(null)
@@ -654,8 +660,8 @@ function HistorySection({
     () => 0,
   )
 
-  const startDate = range.from ? toIsoDate(range.from) : undefined
-  const endDate = range.to ? toIsoDate(range.to) : startDate
+  const startDate = toIsoDate(range.from)
+  const endDate = toIsoDate(range.to)
 
   const historyQuery = useQuery({
     queryKey: ["history", { start: startDate, end: endDate, page, pageSize }],
@@ -713,27 +719,20 @@ function HistorySection({
     <Card>
       <CardHeader className="flex flex-row flex-wrap items-center justify-between gap-3">
         <CardTitle>{t("historyTitle")}</CardTitle>
-        <Popover>
-          <PopoverTrigger asChild>
-            <Button variant="outline">
-              <CalendarIcon />
-              {startDate && endDate
-                ? `${startDate} – ${endDate}`
-                : t("dateRange")}
-            </Button>
-          </PopoverTrigger>
-          <PopoverContent className="w-auto p-0" align="end">
-            <Calendar
-              mode="range"
-              selected={range}
-              onSelect={(next) => {
-                setRange(next ?? defaultRange())
-                setPage(1)
-              }}
-              numberOfMonths={2}
-            />
-          </PopoverContent>
-        </Popover>
+        <DateRangeFields
+          value={range}
+          onChange={(next) => {
+            setRange(next)
+            setPage(1)
+          }}
+          locale={dateLocale}
+          i18nLanguage={i18n.language}
+          startLabel={tc("startDate")}
+          endLabel={tc("endDate")}
+          startAriaLabel={tc("startDate")}
+          endAriaLabel={tc("endDate")}
+          align="end"
+        />
       </CardHeader>
       <CardContent className="space-y-4">
         {pendingRows.length > 0 ? (
