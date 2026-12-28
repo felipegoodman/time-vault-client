@@ -30,6 +30,8 @@ type SingleDatePickerProps = {
   i18nLanguage: string
   /** Visible label above the trigger; omit in compact toolbars. */
   label?: string
+  /** Short label inside the trigger (e.g. From · 2026-12-15). */
+  buttonLabel?: string
   ariaLabel: string
   triggerId?: string
   triggerClassName?: string
@@ -54,6 +56,7 @@ export function SingleDatePicker({
   locale,
   i18nLanguage,
   label,
+  buttonLabel,
   ariaLabel,
   triggerId,
   triggerClassName,
@@ -70,6 +73,11 @@ export function SingleDatePicker({
 
   const minValue = dateToCalendarDate(min)
   const maxValue = dateToCalendarDate(max > today ? today : max)
+
+  const dateText = formatDateLabel(value, locale, labelFormat)
+  const triggerAriaLabel = buttonLabel
+    ? `${buttonLabel}: ${dateText}`
+    : ariaLabel
 
   function isUnavailable(date: DateValue) {
     const local = dateValueToDate(date)
@@ -88,14 +96,20 @@ export function SingleDatePicker({
             id={triggerId}
             type="button"
             variant="outline"
-            aria-label={ariaLabel}
+            aria-label={triggerAriaLabel}
             className={cn(
               "justify-start gap-1.5 px-2.5 font-normal",
               triggerClassName,
             )}
           >
             <CalendarIcon />
-            {formatDateLabel(value, locale, labelFormat)}
+            {buttonLabel ? (
+              <span className="tabular-nums">
+                <span className="font-medium">{buttonLabel}:</span> {dateText}
+              </span>
+            ) : (
+              <span className="tabular-nums">{dateText}</span>
+            )}
           </Button>
         </PopoverTrigger>
         <PopoverContent className="w-auto p-0" align={align}>

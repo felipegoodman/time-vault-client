@@ -65,6 +65,7 @@ export function DateRangeFields({
         locale={locale}
         i18nLanguage={i18nLanguage}
         label={showFieldLabels ? startLabel : undefined}
+        buttonLabel={showFieldLabels ? undefined : startLabel}
         ariaLabel={startAriaLabel}
         triggerId={startId}
         triggerClassName={cn(showFieldLabels && "w-full", startTriggerClassName)}
@@ -78,6 +79,7 @@ export function DateRangeFields({
         locale={locale}
         i18nLanguage={i18nLanguage}
         label={showFieldLabels ? endLabel : undefined}
+        buttonLabel={showFieldLabels ? undefined : endLabel}
         ariaLabel={endAriaLabel}
         triggerId={endId}
         triggerClassName={cn(showFieldLabels && "w-full", endTriggerClassName)}
