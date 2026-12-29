@@ -1,0 +1,22 @@
+{
+  "appName": "Registro de tiempo",
+  "language": "Idioma",
+  "theme": "Tema",
+  "themeLight": "Claro",
+  "themeDark": "Oscuro",
+  "themeSystem": "Sistema",
+  "english": "Inglés",
+  "spanish": "Español",
+  "loading": "Cargando",
+  "logout": "Cerrar sesión",
+  "settings": "Ajustes",
+  "navTime": "Tiempo",
+  "navProjects": "Proyectos",
+  "navClients": "Clientes",
+  "navReports": "Informes",
+  "navAnalytics": "Analítica",
+  "homePlaceholder": "Sesión iniciada como {{name}}. El registro de tiempo llega en la fase 03.",
+  "adminPlaceholder": "Esta pantalla de administración se construirá en la fase {{phase}}.",
+  "startDate": "Desde",
+  "endDate": "Hasta"
+}

@@ -1,0 +1,14 @@
+{
+  "title": "Analytics",
+  "users": "Users",
+  "projects": "Projects",
+  "archived": "archived",
+  "dateRange": "Date range",
+  "all": "All",
+  "hoursOverTime": "Hours over time",
+  "byProject": "Time by project",
+  "byUser": "Time by user",
+  "empty": "No time logged for these filters.",
+  "retry": "Retry",
+  "hours": "{{hours}} h"
+}

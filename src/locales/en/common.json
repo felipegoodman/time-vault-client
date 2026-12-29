@@ -1,0 +1,22 @@
+{
+  "appName": "Time Tracker",
+  "language": "Language",
+  "theme": "Theme",
+  "themeLight": "Light",
+  "themeDark": "Dark",
+  "themeSystem": "System",
+  "english": "English",
+  "spanish": "Spanish",
+  "loading": "Loading",
+  "logout": "Sign out",
+  "settings": "Settings",
+  "navTime": "Time",
+  "navProjects": "Projects",
+  "navClients": "Clients",
+  "navReports": "Reports",
+  "navAnalytics": "Analytics",
+  "homePlaceholder": "Signed in as {{name}}. Time entry arrives in phase 03.",
+  "adminPlaceholder": "This admin screen will be built in phase {{phase}}.",
+  "startDate": "From",
+  "endDate": "To"
+}

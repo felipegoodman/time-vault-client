@@ -1,0 +1,14 @@
+{
+  "title": "Analítica",
+  "users": "Usuarios",
+  "projects": "Proyectos",
+  "archived": "archivado",
+  "dateRange": "Rango de fechas",
+  "all": "Todos",
+  "hoursOverTime": "Horas en el tiempo",
+  "byProject": "Tiempo por proyecto",
+  "byUser": "Tiempo por usuario",
+  "empty": "No hay tiempo registrado para estos filtros.",
+  "retry": "Reintentar",
+  "hours": "{{hours}} h"
+}
