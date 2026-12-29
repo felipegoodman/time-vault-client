@@ -1,6 +1,6 @@
 import { zodResolver } from "@hookform/resolvers/zod"
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
-import { useState } from "react"
+import { useLayoutEffect, useMemo, useState } from "react"
 import { useForm } from "react-hook-form"
 import { useTranslation } from "react-i18next"
 import { toast } from "sonner"
@@ -76,8 +76,13 @@ function ClientForm({
   const { t } = useTranslation("clients")
   const form = useForm<ClientFormValues>({
     resolver: zodResolver(schema),
-    values,
+    defaultValues: values,
   })
+
+  useLayoutEffect(() => {
+    if (!open) return
+    form.reset(values)
+  }, [open, values, form])
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
@@ -87,6 +92,7 @@ function ClientForm({
         </DialogHeader>
         <form
           className="space-y-3"
+          autoComplete="off"
           onSubmit={form.handleSubmit(async (next) => {
             try {
               await onSubmit(next)
@@ -108,7 +114,7 @@ function ClientForm({
         >
           <div className="space-y-2">
             <Label htmlFor="client-name">{t("name")}</Label>
-            <Input id="client-name" {...form.register("name")} />
+            <Input id="client-name" autoComplete="off" {...form.register("name")} />
             {form.formState.errors.name ? (
               <p className="text-sm text-destructive">
                 {form.formState.errors.name.message}
@@ -117,7 +123,11 @@ function ClientForm({
           </div>
           <div className="space-y-2">
             <Label htmlFor="client-description">{t("description")}</Label>
-            <Textarea id="client-description" {...form.register("description")} />
+            <Textarea
+              id="client-description"
+              autoComplete="off"
+              {...form.register("description")}
+            />
           </div>
           <Button type="submit" disabled={form.formState.isSubmitting}>
             {submitLabel}
@@ -145,6 +155,14 @@ export function AdminClientsPage() {
   const active = clients.filter((client) => client.archived_at === null)
   const archived = clients.filter((client) => client.archived_at !== null)
   const selected = clients.find((client) => client.id === selectedId) ?? null
+  const createValues = useMemo(() => ({ name: "", description: "" }), [])
+  const editValues = useMemo(
+    () =>
+      selected
+        ? { name: selected.name, description: selected.description ?? "" }
+        : null,
+    [selected],
+  )
 
   async function refresh(next?: Client) {
     await queryClient.invalidateQueries({ queryKey: ["clients"] })
@@ -244,7 +262,7 @@ export function AdminClientsPage() {
             <CardContent className="space-y-4">
               {selected ? (
                 <>
-                  <p className="text-sm break-words text-muted-foreground [overflow-wrap:anywhere]">
+                  <p className="line-clamp-3 text-sm text-muted-foreground">
                     {selected.description ?? t("noDescription")}
                   </p>
                   <p className="text-sm text-muted-foreground">
@@ -282,8 +300,9 @@ export function AdminClientsPage() {
         </div>
       ) : null}
       <ClientForm
+        key="create-client"
         title={t("newClient")}
-        values={{ name: "", description: "" }}
+        values={createValues}
         submitLabel={t("create")}
         open={creating}
         onOpenChange={setCreating}
@@ -291,13 +310,11 @@ export function AdminClientsPage() {
           await createMutation.mutateAsync(values)
         }}
       />
-      {selected ? (
+      {selected && editValues ? (
         <ClientForm
+          key={`edit-client-${selected.id}`}
           title={t("edit")}
-          values={{
-            name: selected.name,
-            description: selected.description ?? "",
-          }}
+          values={editValues}
           submitLabel={t("save")}
           open={editing}
           onOpenChange={setEditing}
@@ -357,8 +374,8 @@ function ClientTable({
           <TableHeader>
             <TableRow>
               <TableHead>{t("name")}</TableHead>
-              <TableHead>{t("description")}</TableHead>
-              <TableHead>{t("projectCount")}</TableHead>
+              <TableHead className="w-full">{t("description")}</TableHead>
+              <TableHead className="w-0">{t("projectCount")}</TableHead>
             </TableRow>
           </TableHeader>
           <TableBody>
@@ -368,9 +385,13 @@ function ClientTable({
                 className={cn("cursor-pointer", selectedId === client.id && "bg-muted")}
                 onClick={() => onSelect(client)}
               >
-                <TableCell>{client.name}</TableCell>
-                <TableCell className="max-w-xs whitespace-normal break-words [overflow-wrap:anywhere]">
-                  {client.description ?? t("noDescription")}
+                <TableCell className="max-w-0">
+                  <div className="truncate">{client.name}</div>
+                </TableCell>
+                <TableCell className="max-w-0">
+                  <div className="truncate">
+                    {client.description ?? t("noDescription")}
+                  </div>
                 </TableCell>
                 <TableCell>{client.project_count}</TableCell>
               </TableRow>

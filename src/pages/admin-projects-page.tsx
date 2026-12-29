@@ -1,7 +1,7 @@
 import { zodResolver } from "@hookform/resolvers/zod"
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
 import { X } from "lucide-react"
-import { useState } from "react"
+import { useLayoutEffect, useMemo, useState } from "react"
 import { Controller, useForm } from "react-hook-form"
 import { useTranslation } from "react-i18next"
 import { toast } from "sonner"
@@ -95,8 +95,13 @@ function ProjectForm({
   const { t } = useTranslation("projects")
   const form = useForm<ProjectFormValues>({
     resolver: zodResolver(schema),
-    values,
+    defaultValues: values,
   })
+
+  useLayoutEffect(() => {
+    if (!open) return
+    form.reset(values)
+  }, [open, values, form])
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
@@ -106,6 +111,7 @@ function ProjectForm({
         </DialogHeader>
         <form
           className="space-y-3"
+          autoComplete="off"
           onSubmit={form.handleSubmit(async (next) => {
             try {
               await onSubmit(next)
@@ -156,7 +162,7 @@ function ProjectForm({
           </div>
           <div className="space-y-2">
             <Label htmlFor="name">{t("name")}</Label>
-            <Input id="name" {...form.register("name")} />
+            <Input id="name" autoComplete="off" {...form.register("name")} />
             {form.formState.errors.name ? (
               <p className="text-sm text-destructive">
                 {form.formState.errors.name.message}
@@ -165,7 +171,7 @@ function ProjectForm({
           </div>
           <div className="space-y-2">
             <Label htmlFor="description">{t("description")}</Label>
-            <Textarea id="description" {...form.register("description")} />
+            <Textarea id="description" autoComplete="off" {...form.register("description")} />
           </div>
           <Button type="submit" disabled={form.formState.isSubmitting}>
             {submitLabel}
@@ -210,6 +216,22 @@ export function AdminProjectsPage() {
   const clients = clientsQuery.data ?? []
   const activeClients = clients.filter((client) => client.archived_at === null)
   const selected = projects.find((project) => project.id === selectedId) ?? null
+  const defaultClientId = activeClients[0]?.id ?? 0
+  const createValues = useMemo(
+    () => ({ name: "", description: "", client_id: defaultClientId }),
+    [defaultClientId],
+  )
+  const editValues = useMemo(
+    () =>
+      selected
+        ? {
+            name: selected.name,
+            description: selected.description ?? "",
+            client_id: selected.client_id,
+          }
+        : null,
+    [selected],
+  )
   const formClients = clients.filter(
     (client) =>
       client.archived_at === null ||
@@ -382,7 +404,7 @@ export function AdminProjectsPage() {
               {selected ? (
                 <>
                   <p className="text-sm text-muted-foreground">{selected.client_name}</p>
-                  <p className="text-sm break-words text-muted-foreground [overflow-wrap:anywhere]">
+                  <p className="line-clamp-3 text-sm text-muted-foreground">
                     {selected.description ?? t("noDescription")}
                   </p>
                   <div className="flex flex-wrap gap-2">
@@ -516,8 +538,9 @@ export function AdminProjectsPage() {
         </div>
       )}
       <ProjectForm
+        key="create-project"
         title={t("newProject")}
-        values={{ name: "", description: "", client_id: activeClients[0]?.id ?? 0 }}
+        values={createValues}
         clients={activeClients}
         submitLabel={t("create")}
         open={creating}
@@ -526,14 +549,11 @@ export function AdminProjectsPage() {
           await createMutation.mutateAsync(values)
         }}
       />
-      {selected ? (
+      {selected && editValues ? (
         <ProjectForm
+          key={`edit-project-${selected.id}`}
           title={t("edit")}
-          values={{
-            name: selected.name,
-            description: selected.description ?? "",
-            client_id: selected.client_id,
-          }}
+          values={editValues}
           clients={formClients}
           submitLabel={t("save")}
           open={editing}
@@ -615,8 +635,8 @@ function ProjectTable({
             <TableRow>
               <TableHead>{t("name")}</TableHead>
               <TableHead>{t("client")}</TableHead>
-              <TableHead>{t("description")}</TableHead>
-              <TableHead>{t("members")}</TableHead>
+              <TableHead className="w-full">{t("description")}</TableHead>
+              <TableHead className="w-0">{t("members")}</TableHead>
             </TableRow>
           </TableHeader>
           <TableBody>
@@ -626,10 +646,16 @@ function ProjectTable({
                 className={cn("cursor-pointer", selectedId === project.id && "bg-muted")}
                 onClick={() => onSelect(project.id)}
               >
-                <TableCell>{project.name}</TableCell>
-                <TableCell>{project.client_name}</TableCell>
-                <TableCell className="max-w-xs whitespace-normal break-words [overflow-wrap:anywhere]">
-                  {project.description ?? t("noDescription")}
+                <TableCell className="max-w-0">
+                  <div className="truncate">{project.name}</div>
+                </TableCell>
+                <TableCell className="max-w-0">
+                  <div className="truncate">{project.client_name}</div>
+                </TableCell>
+                <TableCell className="max-w-0">
+                  <div className="truncate">
+                    {project.description ?? t("noDescription")}
+                  </div>
                 </TableCell>
                 <TableCell>
                   {selectedId === project.id && memberCount !== null
