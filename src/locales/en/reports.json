@@ -28,7 +28,7 @@
   "retry": "Try again",
   "listsFailed": "Clients and projects could not be loaded.",
   "noDescription": "—",
-  "localTime": "Times are shown in your local timezone.",
+  "localTime": "Times are shown in {{timezone}}.",
   "description": "Description",
   "project": "Project",
   "date": "Date",

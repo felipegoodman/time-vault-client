@@ -1,4 +1,10 @@
-import { isAfter, isBefore, startOfDay, startOfMonth } from "date-fns"
+import {
+  addAppDays,
+  appDateFromDayKey,
+  startOfAppMonth,
+  startOfAppToday,
+  toAppDateString,
+} from "@/lib/time"
 
 export type LocalDateRange = {
   from: Date
@@ -8,22 +14,27 @@ export type LocalDateRange = {
 const NAV_YEARS_BACK = 100
 
 export function startOfLocalToday(): Date {
-  return startOfDay(new Date())
+  return startOfAppToday()
+}
+
+export function startOfAppTodayDate(): Date {
+  return startOfAppToday()
 }
 
 export function datePickerNavStart(): Date {
-  const anchor = startOfLocalToday()
-  anchor.setFullYear(anchor.getFullYear() - NAV_YEARS_BACK)
-  return startOfMonth(anchor)
+  const today = startOfAppToday()
+  const past = addAppDays(today, -NAV_YEARS_BACK * 365)
+  return startOfAppMonth(past)
 }
 
 export function normalizeLocalDateRange(from: Date, to: Date): LocalDateRange {
-  const today = startOfLocalToday()
-  let nextFrom = startOfDay(from)
-  let nextTo = startOfDay(to)
-  if (nextFrom > today) nextFrom = today
-  if (nextTo > today) nextTo = today
-  if (nextTo < nextFrom) nextTo = nextFrom
+  const today = startOfAppToday()
+  const todayKey = toAppDateString(today)
+  let nextFrom = appDateFromDayKey(toAppDateString(from))
+  let nextTo = appDateFromDayKey(toAppDateString(to))
+  if (toAppDateString(nextFrom) > todayKey) nextFrom = today
+  if (toAppDateString(nextTo) > todayKey) nextTo = today
+  if (toAppDateString(nextTo) < toAppDateString(nextFrom)) nextTo = nextFrom
   return { from: nextFrom, to: nextTo }
 }
 
@@ -36,9 +47,9 @@ export function setRangeEnd(to: Date, current: LocalDateRange): LocalDateRange {
 }
 
 export function isBeforeLocalDay(date: Date, other: Date): boolean {
-  return isBefore(startOfDay(date), startOfDay(other))
+  return toAppDateString(date) < toAppDateString(other)
 }
 
 export function isAfterLocalDay(date: Date, other: Date): boolean {
-  return isAfter(startOfDay(date), startOfDay(other))
+  return toAppDateString(date) > toAppDateString(other)
 }

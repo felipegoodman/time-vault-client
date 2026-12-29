@@ -12,5 +12,8 @@ export default defineConfig({
   },
   test: {
     environment: "jsdom",
+    env: {
+      VITE_APP_TIMEZONE: "America/Bogota",
+    },
   },
 })

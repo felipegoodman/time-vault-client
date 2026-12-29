@@ -2,16 +2,16 @@ import { request } from "./http"
 import type { ReportEntry } from "./types"
 
 export interface TimeReportQuery {
-  start: string
-  end: string
+  startDate: string
+  endDate: string
   clientId: number | null
   projectId: number | null
 }
 
 export function fetchTimeReport(query: TimeReportQuery): Promise<ReportEntry[]> {
   const search = new URLSearchParams({
-    start: query.start,
-    end: query.end,
+    start_date: query.startDate,
+    end_date: query.endDate,
   })
   if (query.clientId !== null) {
     search.set("client_id", String(query.clientId))

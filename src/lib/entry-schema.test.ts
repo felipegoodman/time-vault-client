@@ -1,11 +1,12 @@
 import { describe, expect, it } from "vitest"
 
+import { appDateFromDayKey, addAppDays, startOfAppToday } from "@/lib/time"
 import { intervalSchema } from "./entry-schema"
 
 function values(overrides: Record<string, unknown> = {}) {
   return {
     project_id: 1,
-    date: new Date(2024, 0, 15),
+    date: appDateFromDayKey("2024-01-15"),
     start_time: "09:00",
     end_time: "10:00",
     description: "",
@@ -29,8 +30,7 @@ describe("intervalSchema", () => {
   })
 
   it("rejects a future date", () => {
-    const future = new Date()
-    future.setDate(future.getDate() + 2)
+    const future = addAppDays(startOfAppToday(), 2)
     expect(intervalSchema.safeParse(values({ date: future })).success).toBe(false)
   })
 })

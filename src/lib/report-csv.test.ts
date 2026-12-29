@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest"
 
 import type { ReportEntry } from "@/api/types"
-import { formatClock, localDayKey } from "@/lib/time"
+import { appDayKey, formatClock } from "@/lib/time"
 import { reportToCsv } from "./report-csv"
 
 const labels = {
@@ -30,7 +30,7 @@ describe("reportToCsv", () => {
   it("exports the visible columns and escapes commas", () => {
     const row = entry()
     const csv = reportToCsv([row], labels, { includeDescription: true })
-    const start = `${localDayKey(row.start_time)} ${formatClock(row.start_time)}`
+    const start = `${appDayKey(row.start_time)} ${formatClock(row.start_time)}`
 
     expect(csv.startsWith("Description,Project,Date,Start,End,Duration")).toBe(true)
     expect(csv).toContain('"Notes, ""quoted"""')

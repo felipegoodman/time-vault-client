@@ -1,5 +1,4 @@
 import { useQuery, useQueryClient } from "@tanstack/react-query"
-import { differenceInCalendarDays, format } from "date-fns"
 import { enUS, es } from "date-fns/locale"
 import { Download } from "lucide-react"
 import { useId, useMemo, useState } from "react"
@@ -9,6 +8,7 @@ import { listClients } from "@/api/clients"
 import { listProjects } from "@/api/projects"
 import { fetchTimeReport, type TimeReportQuery } from "@/api/reports"
 import type { Client, Project, ReportEntry } from "@/api/types"
+import { APP_TIMEZONE } from "@/config/app-timezone"
 import { DateRangeFields } from "@/components/date-range-fields"
 import { Button } from "@/components/ui/button"
 import { Card, CardContent } from "@/components/ui/card"
@@ -32,7 +32,6 @@ import {
 } from "@/components/ui/table"
 import {
   normalizeLocalDateRange,
-  startOfLocalToday,
   type LocalDateRange,
 } from "@/lib/date-range"
 import { downloadCsv, reportToCsv } from "@/lib/report-csv"
@@ -41,14 +40,23 @@ import {
   formatReportDuration,
   summarizeReport,
 } from "@/lib/report"
-import { formatClock, localDayKey } from "@/lib/time"
+import {
+  appDateFromDayKey,
+  appDayKey,
+  civilDaysBetween,
+  formatAppDate,
+  formatClock,
+  startOfAppMonth,
+  startOfAppToday,
+  toAppDateString,
+} from "@/lib/time"
 import { cn } from "@/lib/utils"
 
 const MAX_RANGE_DAYS = 366
 
 function currentMonth(): LocalDateRange {
-  const to = startOfLocalToday()
-  const from = new Date(to.getFullYear(), to.getMonth(), 1)
+  const to = startOfAppToday()
+  const from = startOfAppMonth(to)
   return normalizeLocalDateRange(from, to)
 }
 
@@ -56,32 +64,10 @@ function spanOf(range: LocalDateRange): { from: Date; to: Date } {
   return { from: range.from, to: range.to }
 }
 
-function boundsOf(span: { from: Date; to: Date }): Pick<TimeReportQuery, "start" | "end"> {
-  const start = new Date(
-    span.from.getFullYear(),
-    span.from.getMonth(),
-    span.from.getDate(),
-    0,
-    0,
-    0,
-    0,
-  )
-  const end = new Date(
-    span.to.getFullYear(),
-    span.to.getMonth(),
-    span.to.getDate(),
-    23,
-    59,
-    59,
-    999,
-  )
-  return { start: start.toISOString(), end: end.toISOString() }
-}
-
 function sameQuery(left: TimeReportQuery, right: TimeReportQuery): boolean {
   return (
-    left.start === right.start &&
-    left.end === right.end &&
+    left.startDate === right.startDate &&
+    left.endDate === right.endDate &&
     left.clientId === right.clientId &&
     left.projectId === right.projectId
   )
@@ -193,11 +179,12 @@ export function AdminReportsPage() {
 
   const span = spanOf(range)
   const rangeTooLong = span
-    ? differenceInCalendarDays(span.to, span.from) > MAX_RANGE_DAYS
+    ? civilDaysBetween(span.from, span.to) > MAX_RANGE_DAYS
     : false
   const draft: TimeReportQuery | null = span
     ? {
-        ...boundsOf(span),
+        startDate: toAppDateString(span.from),
+        endDate: toAppDateString(span.to),
         clientId: validClientId,
         projectId: validProjectId,
       }
@@ -218,8 +205,16 @@ export function AdminReportsPage() {
 
   function scopeLabel(): string {
     if (!applied) return ""
-    const startLabel = format(new Date(applied.start), "MMM d, yyyy", { locale: dateLocale })
-    const endLabel = format(new Date(applied.end), "MMM d, yyyy", { locale: dateLocale })
+    const startLabel = formatAppDate(
+      appDateFromDayKey(applied.startDate).toISOString(),
+      "MMM d, yyyy",
+      dateLocale,
+    )
+    const endLabel = formatAppDate(
+      appDateFromDayKey(applied.endDate).toISOString(),
+      "MMM d, yyyy",
+      dateLocale,
+    )
     const dates = startLabel === endLabel ? startLabel : `${startLabel} – ${endLabel}`
     const client = clients.find((item) => item.id === applied.clientId)
     const project = projects.find((item) => item.id === applied.projectId)
@@ -228,8 +223,8 @@ export function AdminReportsPage() {
 
   function timeRangeLabel(entry: ReportEntry): string {
     const clocks = `${formatClock(entry.start_time)} – ${formatClock(entry.end_time)}`
-    if (localDayKey(entry.start_time) === localDayKey(entry.end_time)) return clocks
-    const endDay = format(new Date(entry.end_time), "MMM d", { locale: dateLocale })
+    if (appDayKey(entry.start_time) === appDayKey(entry.end_time)) return clocks
+    const endDay = formatAppDate(entry.end_time, "MMM d", dateLocale)
     return `${clocks} (${endDay})`
   }
 
@@ -430,7 +425,7 @@ export function AdminReportsPage() {
                     },
                     { includeDescription: showDescription },
                   )
-                  const filename = `time-report-${localDayKey(applied.start)}-to-${localDayKey(applied.end)}.csv`
+                  const filename = `time-report-${applied.startDate}-to-${applied.endDate}.csv`
                   downloadCsv(filename, csv)
                 }}
               >
@@ -479,9 +474,7 @@ export function AdminReportsPage() {
                         <div className="text-xs text-muted-foreground">{entry.client_name}</div>
                       </TableCell>
                       <TableCell>
-                        {format(new Date(entry.start_time), "MMM d, yyyy", {
-                          locale: dateLocale,
-                        })}
+                        {formatAppDate(entry.start_time, "MMM d, yyyy", dateLocale)}
                       </TableCell>
                       <TableCell className="tabular-nums">{timeRangeLabel(entry)}</TableCell>
                       <TableCell className="text-right font-medium tabular-nums">
@@ -491,7 +484,9 @@ export function AdminReportsPage() {
                   ))
                 )}
               </TableBody>
-              <TableCaption className="text-left text-xs">{t("localTime")}</TableCaption>
+              <TableCaption className="text-left text-xs">
+                {t("localTime", { timezone: APP_TIMEZONE })}
+              </TableCaption>
             </Table>
           </div>
         </section>

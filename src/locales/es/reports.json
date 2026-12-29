@@ -28,7 +28,7 @@
   "retry": "Reintentar",
   "listsFailed": "No se pudieron cargar los clientes y los proyectos.",
   "noDescription": "—",
-  "localTime": "Las horas se muestran en tu zona horaria.",
+  "localTime": "Las horas se muestran en {{timezone}}.",
   "description": "Descripción",
   "project": "Proyecto",
   "date": "Fecha",

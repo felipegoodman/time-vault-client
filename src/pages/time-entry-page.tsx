@@ -82,16 +82,18 @@ import { useSession } from "@/hooks/use-session"
 import { intervalSchema, type IntervalValues } from "@/lib/entry-schema"
 import {
   normalizeLocalDateRange,
-  startOfLocalToday,
   type LocalDateRange,
 } from "@/lib/date-range"
 import {
-  combineLocalIso,
+  addAppDays,
+  appDateFromIso,
+  appDayKey,
+  combineAppDateTimeToUtc,
   formatClock,
   formatDayHeading,
   formatDuration,
-  localDayKey,
-  toIsoDate,
+  startOfAppToday,
+  toAppDateString,
 } from "@/lib/time"
 import { cn } from "@/lib/utils"
 
@@ -100,9 +102,8 @@ const PAGE_SIZES = [10, 25, 50, 100]
 type EntryMode = "live" | "manual"
 
 function defaultRange(): LocalDateRange {
-  const to = startOfLocalToday()
-  const from = new Date(to)
-  from.setDate(to.getDate() - 13)
+  const to = startOfAppToday()
+  const from = addAppDays(to, -13)
   return normalizeLocalDateRange(from, to)
 }
 
@@ -129,8 +130,8 @@ function fieldMessage(
 function toEntryWrite(values: IntervalValues, userId: number): EntryWrite {
   return {
     project_id: values.project_id,
-    start_time: combineLocalIso(values.date, values.start_time),
-    end_time: combineLocalIso(values.date, values.end_time),
+    start_time: combineAppDateTimeToUtc(values.date, values.start_time),
+    end_time: combineAppDateTimeToUtc(values.date, values.end_time),
     description: values.description.trim() || null,
     user_id: userId,
   }
@@ -337,7 +338,7 @@ function EntryComposer({ projects, user }: { projects: Project[]; user: User }) 
   const selectable = projects.filter((project) => project.archived_at === null)
   const [manualDefaults] = useState<IntervalValues>(() => ({
     project_id: selectable[0]?.id ?? 0,
-    date: new Date(),
+    date: startOfAppToday(),
     start_time: "09:00",
     end_time: "10:00",
     description: "",
@@ -660,8 +661,8 @@ function HistorySection({
     () => 0,
   )
 
-  const startDate = toIsoDate(range.from)
-  const endDate = toIsoDate(range.to)
+  const startDate = toAppDateString(range.from)
+  const endDate = toAppDateString(range.to)
 
   const historyQuery = useQuery({
     queryKey: ["history", { start: startDate, end: endDate, page, pageSize }],
@@ -684,7 +685,7 @@ function HistorySection({
     const items = historyQuery.data?.items ?? []
     const map = new Map<string, TimeEntry[]>()
     for (const item of items) {
-      const key = localDayKey(item.start_time)
+      const key = appDayKey(item.start_time)
       const list = map.get(key) ?? []
       list.push(item)
       map.set(key, list)
@@ -818,7 +819,7 @@ function HistorySection({
               )}
               values={{
                 project_id: editing.project_id,
-                date: new Date(editing.start_time),
+                date: appDateFromIso(editing.start_time),
                 start_time: formatClock(editing.start_time),
                 end_time: endClock(editing),
                 description: editing.description ?? "",

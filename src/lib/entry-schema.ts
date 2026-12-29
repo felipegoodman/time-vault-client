@@ -1,6 +1,6 @@
 import { z } from "zod"
 
-import { combineLocalIso, isFutureLocalDay } from "@/lib/time"
+import { combineAppDateTimeToUtc, isFutureAppDay } from "@/lib/time"
 
 const clock = z.string().regex(/^\d{2}:\d{2}(:\d{2})?$/)
 
@@ -13,15 +13,15 @@ export const intervalSchema = z
     description: z.string(),
   })
   .superRefine((values, ctx) => {
-    if (isFutureLocalDay(values.date)) {
+    if (isFutureAppDay(values.date)) {
       ctx.addIssue({
         code: "custom",
         path: ["date"],
         message: "dateInFuture",
       })
     }
-    const start = new Date(combineLocalIso(values.date, values.start_time))
-    const end = new Date(combineLocalIso(values.date, values.end_time))
+    const start = new Date(combineAppDateTimeToUtc(values.date, values.start_time))
+    const end = new Date(combineAppDateTimeToUtc(values.date, values.end_time))
     const seconds = (end.getTime() - start.getTime()) / 1000
     if (seconds <= 0) {
       ctx.addIssue({

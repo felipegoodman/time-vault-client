@@ -1,9 +1,9 @@
-import { format, subDays } from "date-fns"
+import { addAppDays, startOfAppToday, toAppDateString } from "@/lib/time"
 
 import type { AnalyticsRow } from "./types"
 
 function dayOffset(daysAgo: number): string {
-  return format(subDays(new Date(), daysAgo), "yyyy-MM-dd")
+  return toAppDateString(addAppDays(startOfAppToday(), -daysAgo))
 }
 
 export const ANALYTICS_FIXTURE: AnalyticsRow[] = [6, 5, 4, 3, 2, 1, 0].flatMap(

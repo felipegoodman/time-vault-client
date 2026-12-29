@@ -1,5 +1,4 @@
 import { useQuery } from "@tanstack/react-query"
-import { eachDayOfInterval, parseISO } from "date-fns"
 import { useMemo, useState } from "react"
 import { enUS, es } from "date-fns/locale"
 import { useTranslation } from "react-i18next"
@@ -28,15 +27,18 @@ import { Checkbox } from "@/components/ui/checkbox"
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover"
 import {
   normalizeLocalDateRange,
-  startOfLocalToday,
   type LocalDateRange,
 } from "@/lib/date-range"
-import { toIsoDate } from "@/lib/time"
+import {
+  addAppDays,
+  appDateFromDayKey,
+  startOfAppToday,
+  toAppDateString,
+} from "@/lib/time"
 
 function last30Days(): LocalDateRange {
-  const to = startOfLocalToday()
-  const from = new Date(to)
-  from.setDate(to.getDate() - 29)
+  const to = startOfAppToday()
+  const from = addAppDays(to, -29)
   return normalizeLocalDateRange(from, to)
 }
 
@@ -123,8 +125,8 @@ export function AdminAnalyticsPage() {
   const projectSelection = selectedProjects ?? projectIds
   const normalizedUsers = normalizeIds(userSelection, userIds)
   const normalizedProjects = normalizeIds(projectSelection, projectIds)
-  const start = toIsoDate(range.from)
-  const end = toIsoDate(range.to)
+  const start = toAppDateString(range.from)
+  const end = toAppDateString(range.to)
   const canQuery =
     Boolean(start && end) &&
     normalizedUsers !== null &&
@@ -192,12 +194,13 @@ export function AdminAnalyticsPage() {
 
   const timeline = useMemo(() => {
     if (!start || !end) return []
-    const days = eachDayOfInterval({
-      start: parseISO(start),
-      end: parseISO(end),
-    })
-    return days.map((day) => {
-      const key = toIsoDate(day)
+    const days: string[] = []
+    let cursor = appDateFromDayKey(start)
+    while (toAppDateString(cursor) <= end) {
+      days.push(toAppDateString(cursor))
+      cursor = addAppDays(cursor, 1)
+    }
+    return days.map((key) => {
       const point: Record<string, string | number> = { day: key }
       for (const projectId of projectOrder) {
         point[`p${projectId}`] =

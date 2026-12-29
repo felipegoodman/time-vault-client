@@ -1,4 +1,4 @@
-import { localDayKey } from "@/lib/time"
+import { appDayKey } from "@/lib/time"
 
 export interface ReportSummary {
   totalSeconds: number
@@ -24,7 +24,7 @@ export function summarizeReport(
   entries: { start_time: string; duration_seconds: number }[],
 ): ReportSummary {
   const totalSeconds = entries.reduce((sum, entry) => sum + entry.duration_seconds, 0)
-  const activeDayCount = new Set(entries.map((entry) => localDayKey(entry.start_time))).size
+  const activeDayCount = new Set(entries.map((entry) => appDayKey(entry.start_time))).size
   return {
     totalSeconds,
     entryCount: entries.length,

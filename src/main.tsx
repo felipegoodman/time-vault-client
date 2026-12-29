@@ -6,8 +6,11 @@ import { BrowserRouter } from "react-router"
 import App from "./App.tsx"
 import { ThemeProvider } from "@/components/theme-provider"
 import { Toaster } from "@/components/ui/sonner"
+import { APP_TIMEZONE } from "@/config/app-timezone"
 import "./i18n"
 import "./index.css"
+
+void APP_TIMEZONE
 
 const queryClient = new QueryClient({
   defaultOptions: {

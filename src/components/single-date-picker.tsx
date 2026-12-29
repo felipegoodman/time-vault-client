@@ -1,4 +1,4 @@
-import { format, type Locale } from "date-fns"
+import { type Locale } from "date-fns"
 import { CalendarIcon } from "lucide-react"
 import { useState, type ReactNode } from "react"
 import type { DateValue } from "react-aria-components"
@@ -18,7 +18,7 @@ import {
   isBeforeLocalDay,
   startOfLocalToday,
 } from "@/lib/date-range"
-import { isFutureLocalDay, toIsoDate } from "@/lib/time"
+import { formatAppDate, isFutureAppDay, toAppDateString } from "@/lib/time"
 import { cn } from "@/lib/utils"
 
 export type DateLabelFormat = "iso" | "medium"
@@ -46,8 +46,8 @@ function formatDateLabel(
   locale: Locale,
   labelFormat: DateLabelFormat,
 ): string {
-  if (labelFormat === "iso") return toIsoDate(date)
-  return format(date, "MMM d, yyyy", { locale })
+  if (labelFormat === "iso") return toAppDateString(date)
+  return formatAppDate(date.toISOString(), "MMM d, yyyy", locale)
 }
 
 export function SingleDatePicker({
@@ -82,7 +82,7 @@ export function SingleDatePicker({
   function isUnavailable(date: DateValue) {
     const local = dateValueToDate(date)
     return (
-      isFutureLocalDay(local) ||
+      isFutureAppDay(local) ||
       isBeforeLocalDay(local, min) ||
       isAfterLocalDay(local, max)
     )

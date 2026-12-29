@@ -1,6 +1,6 @@
 import type { ReportEntry } from "@/api/types"
 import { formatReportDuration } from "@/lib/report"
-import { formatClock, localDayKey } from "@/lib/time"
+import { appDayKey, formatClock } from "@/lib/time"
 
 export interface ReportCsvLabels {
   description: string
@@ -19,7 +19,7 @@ function cell(value: string): string {
 }
 
 function stamp(iso: string): string {
-  return `${localDayKey(iso)} ${formatClock(iso)}`
+  return `${appDayKey(iso)} ${formatClock(iso)}`
 }
 
 export function reportToCsv(
@@ -39,7 +39,7 @@ export function reportToCsv(
     const values = [
       ...(options.includeDescription ? [entry.description?.trim() ?? ""] : []),
       `${entry.client_name} / ${entry.project_name}`,
-      localDayKey(entry.start_time),
+      appDayKey(entry.start_time),
       stamp(entry.start_time),
       stamp(entry.end_time),
       formatReportDuration(entry.duration_seconds),
