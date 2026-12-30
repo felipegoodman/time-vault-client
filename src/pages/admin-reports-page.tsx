@@ -434,61 +434,64 @@ export function AdminReportsPage() {
               </Button>
             </div>
           </div>
-          <div className="overflow-hidden rounded-xl ring-1 ring-foreground/10">
-            <Table>
-              <TableHeader>
-                <TableRow>
-                  {showDescription ? (
-                    <TableHead className="w-full">{t("description")}</TableHead>
-                  ) : null}
-                  <TableHead>{t("project")}</TableHead>
-                  <TableHead>{t("date")}</TableHead>
-                  <TableHead>{t("timeRange")}</TableHead>
-                  <TableHead className="text-right">{t("duration")}</TableHead>
-                </TableRow>
-              </TableHeader>
-              <TableBody>
-                {entries.length === 0 ? (
+          {/* Tabla de entradas oculta temporalmente (listas largas); resumen y export CSV siguen activos. */}
+          {false ? (
+            <div className="overflow-hidden rounded-xl ring-1 ring-foreground/10">
+              <Table>
+                <TableHeader>
                   <TableRow>
-                    <TableCell
-                      colSpan={columnCount}
-                      className="py-8 text-center whitespace-normal text-muted-foreground"
-                    >
-                      {t("empty")}
-                    </TableCell>
+                    {showDescription ? (
+                      <TableHead className="w-full">{t("description")}</TableHead>
+                    ) : null}
+                    <TableHead>{t("project")}</TableHead>
+                    <TableHead>{t("date")}</TableHead>
+                    <TableHead>{t("timeRange")}</TableHead>
+                    <TableHead className="text-right">{t("duration")}</TableHead>
                   </TableRow>
-                ) : (
-                  entries.map((entry) => (
-                    <TableRow key={entry.id}>
-                      {showDescription ? (
-                        <TableCell className="max-w-0">
-                          {entry.description?.trim() ? (
-                            <div className="truncate">{entry.description}</div>
-                          ) : (
-                            <span className="text-muted-foreground">{t("noDescription")}</span>
-                          )}
-                        </TableCell>
-                      ) : null}
-                      <TableCell>
-                        <div className="font-medium">{entry.project_name}</div>
-                        <div className="text-xs text-muted-foreground">{entry.client_name}</div>
-                      </TableCell>
-                      <TableCell>
-                        {formatAppDate(entry.start_time, "MMM d, yyyy", dateLocale)}
-                      </TableCell>
-                      <TableCell className="tabular-nums">{timeRangeLabel(entry)}</TableCell>
-                      <TableCell className="text-right font-medium tabular-nums">
-                        {formatReportDuration(entry.duration_seconds)}
+                </TableHeader>
+                <TableBody>
+                  {entries!.length === 0 ? (
+                    <TableRow>
+                      <TableCell
+                        colSpan={columnCount}
+                        className="py-8 text-center whitespace-normal text-muted-foreground"
+                      >
+                        {t("empty")}
                       </TableCell>
                     </TableRow>
-                  ))
-                )}
-              </TableBody>
-              <TableCaption className="text-left text-xs">
-                {t("localTime", { timezone: APP_TIMEZONE })}
-              </TableCaption>
-            </Table>
-          </div>
+                  ) : (
+                    entries!.map((entry) => (
+                      <TableRow key={entry.id}>
+                        {showDescription ? (
+                          <TableCell className="max-w-0">
+                            {entry.description?.trim() ? (
+                              <div className="truncate">{entry.description}</div>
+                            ) : (
+                              <span className="text-muted-foreground">{t("noDescription")}</span>
+                            )}
+                          </TableCell>
+                        ) : null}
+                        <TableCell>
+                          <div className="font-medium">{entry.project_name}</div>
+                          <div className="text-xs text-muted-foreground">{entry.client_name}</div>
+                        </TableCell>
+                        <TableCell>
+                          {formatAppDate(entry.start_time, "MMM d, yyyy", dateLocale)}
+                        </TableCell>
+                        <TableCell className="tabular-nums">{timeRangeLabel(entry)}</TableCell>
+                        <TableCell className="text-right font-medium tabular-nums">
+                          {formatReportDuration(entry.duration_seconds)}
+                        </TableCell>
+                      </TableRow>
+                    ))
+                  )}
+                </TableBody>
+                <TableCaption className="text-left text-xs">
+                  {t("localTime", { timezone: APP_TIMEZONE })}
+                </TableCaption>
+              </Table>
+            </div>
+          ) : null}
         </section>
       ) : null}
     </div>
